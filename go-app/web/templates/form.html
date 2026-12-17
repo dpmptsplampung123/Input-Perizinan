@@ -1,0 +1,88 @@
+{{template "top" .}}
+<script src="/static/form.js" defer></script>
+<form id="permit" class="narrow" data-user="{{.User.Username}}" data-documents="{{.Documents}}"
+      data-id="{{.ID}}" data-record="{{.Record}}" autocomplete="off" novalidate>
+  {{if .ID}}<p class="muted">{{.Audit}}</p>{{end}}
+
+  <div id="autofill" class="alert info" hidden>
+    {{template "icon" "spark"}}<span></span>
+    <button type="button" id="undo-autofill">Batalkan</button>
+  </div>
+
+  <fieldset class="card">
+    <legend>Permohonan</legend>
+    <label class="wide required">Sektor
+      <select name="sektor" required>
+        <option value="">Pilih sektor</option>
+        {{range .Sektor}}<option>{{.}}</option>{{end}}
+      </select>
+    </label>
+    <label class="required">Kategori perizinan
+      <select name="kategori_perizinan" required>
+        <option value="">Pilih kategori</option>
+        {{range .Categories}}<option>{{.}}</option>{{end}}
+      </select>
+    </label>
+    <label>Jenis dokumen
+      <select name="jenis_dokumen" disabled><option value="">Pilih kategori dulu</option></select>
+    </label>
+    <label>Jenis permohonan
+      <select name="jenis_permohonan">
+        <option value=""></option>
+        {{range .RequestTypes}}<option>{{.}}</option>{{end}}
+      </select>
+    </label>
+    <label>Risiko
+      <select name="resiko">
+        <option value=""></option>
+        {{range .RiskLevels}}<option>{{.}}</option>{{end}}
+      </select>
+    </label>
+  </fieldset>
+
+  <fieldset class="card">
+    <legend>Pengguna layanan</legend>
+    <label class="wide required">Nama pengguna layanan <input name="nama_pengguna_layanan" data-suggest="company" required></label>
+    <label>NIB <input name="nib" data-suggest="company" inputmode="numeric"><small id="nib-hint"></small></label>
+    <label>NPWP <input name="npwp" data-suggest="field"></label>
+    <label class="wide">Alamat <textarea name="alamat" rows="2" data-suggest="field"></textarea></label>
+    <label>Pemilik/pengurus <input name="pemilik_pengurus" data-suggest="field"></label>
+    <label>Telepon <input name="telepon" data-suggest="field" inputmode="tel"></label>
+    <label>Email <input name="email" data-suggest="field" inputmode="email"></label>
+  </fieldset>
+
+  <fieldset class="card">
+    <legend>Usaha</legend>
+    <label class="wide">Lokasi usaha <input name="lokasi_usaha" data-suggest="field"></label>
+    <label>KBLI <input name="kbli" data-suggest="field"></label>
+    <label>Jenis usaha <input name="jenis_usaha" data-suggest="field"></label>
+    <label>Luas lahan usaha <input name="luas_lahan_usaha" data-suggest="field"></label>
+    <label>Kapasitas <input name="kapasitas" data-suggest="field"></label>
+    <label class="wide">Rencana nilai investasi (rupiah) <input name="rencana_investasi" inputmode="numeric"></label>
+  </fieldset>
+
+  <fieldset class="card">
+    <legend>Nomor dan tanggal</legend>
+    <label>Nomor permohonan <input name="nomor_permohonan" data-suggest="field"></label>
+    <label>Tanggal permohonan <input name="tanggal_permohonan" type="date"></label>
+    <label>No. dan tgl. permohonan rekomendasi <input name="nomor_tanggal_permohonan_rekomendasi" data-suggest="field"></label>
+    <label>No. dan tgl. rekomendasi <input name="nomor_tanggal_rekomendasi" data-suggest="field"></label>
+    <label>Nomor izin <input name="nomor_izin" data-suggest="field"></label>
+    <label>Tanggal izin <input name="tanggal_izin" type="date"></label>
+    <label>Berlaku hingga <input name="masa_berlaku" placeholder="Contoh: 2027-12-31" data-lifetime="{{.LifetimeLabel}}"></label>
+    <label class="check"><input type="checkbox" id="lifetime"> Berlaku selama pelaku usaha beroperasi</label>
+    <label class="wide">Keterangan <textarea name="keterangan" rows="2" data-suggest="field"></textarea></label>
+  </fieldset>
+
+  <div class="savebar">
+    <p id="status" role="status"></p>
+    {{if .ID}}
+    <a class="button" id="cancel" href="/data">Batal</a>
+    <button class="primary" id="save">{{template "icon" "check"}}Simpan perubahan <kbd>Ctrl Enter</kbd></button>
+    {{else}}
+    <button type="button" id="clear">Kosongkan</button>
+    <button class="primary" id="save">{{template "icon" "check"}}Simpan data <kbd>Ctrl Enter</kbd></button>
+    {{end}}
+  </div>
+</form>
+{{template "bottom" .}}

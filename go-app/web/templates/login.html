@@ -1,0 +1,26 @@
+{{template "head" "Masuk"}}
+<body class="login-page">
+  <main class="login">
+    <section class="login-brand">
+      <span class="brand-mark large">{{template "icon" "stamp"}}</span>
+      <h1>Sistem Informasi Perizinan</h1>
+      <p>Dinas Penanaman Modal dan Pelayanan Terpadu Satu Pintu Provinsi Lampung</p>
+    </section>
+    <section class="login-form">
+      <h2>Masuk</h2>
+      <p class="muted">Khusus petugas dan administrator.</p>
+      {{if .Error}}<p class="alert error" role="alert">{{template "icon" "alert"}}{{.Error}}</p>{{end}}
+      <form method="post" action="/login">
+        <label for="username">Username</label>
+        <input id="username" name="username" value="{{.Username}}" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+        <label for="password">Password</label>
+        <span class="password">
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+          <button type="button" class="ghost" data-reveal="password" aria-label="Tampilkan password" aria-pressed="false">{{template "icon" "eye"}}</button>
+        </span>
+        <button class="primary">Masuk</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

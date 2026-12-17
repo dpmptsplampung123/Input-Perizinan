@@ -1,0 +1,56 @@
+{{template "top" .}}
+<form class="toolbar card" method="get" action="/sla" data-live>
+  <label>Sektor
+    <select name="sektor">
+      <option value="">Semua sektor</option>
+      {{$sektor := .Filter.Sektor}}
+      {{range .Sektor}}<option{{if eq . $sektor}} selected{{end}}>{{.}}</option>{{end}}
+    </select>
+  </label>
+  <label>Kategori
+    <select name="kategori">
+      <option value="">Semua kategori</option>
+      {{$kategori := .Filter.Kategori}}
+      {{range .Categories}}<option{{if eq . $kategori}} selected{{end}}>{{.}}</option>{{end}}
+    </select>
+  </label>
+  <label>Urutan
+    <select name="urut">
+      <option value="">Input terbaru</option>
+      <option value="terlama"{{if eq .Order "terlama"}} selected{{end}}>Proses terlama</option>
+    </select>
+  </label>
+  <noscript><button>Terapkan</button></noscript>
+</form>
+
+<div id="results">
+  <div class="tiles">
+    <div class="tile"><span class="tile-label">Rata-rata</span><strong>{{if .Summary.Done}}{{desimal .Summary.Average}}{{else}}-{{end}}</strong><small>hari sampai izin terbit</small></div>
+    <div class="tile"><span class="tile-label">Nilai tengah</span><strong>{{if .Summary.Done}}{{desimal .Summary.Median}}{{else}}-{{end}}</strong><small>hari (median)</small></div>
+    <div class="tile"><span class="tile-label">Sudah terbit</span><strong>{{angka .Summary.Done}}</strong><small>punya kedua tanggal</small></div>
+    <div class="tile"><span class="tile-label">Dalam proses</span><strong>{{angka .Summary.Pending}}</strong><small>tanggal belum lengkap</small></div>
+  </div>
+
+  <div class="card table-wrap">
+    {{if .Rows}}
+    <table>
+      <thead><tr><th>Pengguna layanan</th><th>Nomor izin</th><th>Permohonan</th><th>Izin terbit</th><th>Lama proses</th></tr></thead>
+      <tbody>
+        {{range .Rows}}
+        <tr>
+          <td class="primary-cell"><a href="/data/{{.ID}}">{{if .Nama}}{{.Nama}}{{else}}(tanpa nama){{end}}</a><small>{{.Sektor}}</small></td>
+          <td>{{if .NomorIzin}}{{.NomorIzin}}{{else}}-{{end}}</td>
+          <td class="num">{{tanggal .TanggalPermohonan}}</td>
+          <td class="num">{{tanggal .TanggalIzin}}</td>
+          <td>{{if .Done}}<span class="badge info">{{.Days}} hari</span>{{else}}<span class="badge status-perhatian">{{template "icon" "clock"}}Proses</span>{{end}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+    {{else}}
+    {{template "empty" "Tidak ada data yang cocok dengan filter ini."}}
+    {{end}}
+  </div>
+  {{template "pager" .Pager}}
+</div>
+{{template "bottom" .}}

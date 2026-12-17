@@ -1,0 +1,73 @@
+{{define "head"}}<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.}} · Perizinan DPMPTSP</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <script src="/static/common.js" defer></script>
+</head>{{end}}
+
+{{define "icon"}}<svg class="icon" aria-hidden="true" focusable="false"><use href="/static/icons.svg#{{.}}"/></svg>{{end}}
+
+{{define "navlink"}}<a href="{{.url}}"{{if eq .key .active}} aria-current="page"{{end}}>{{template "icon" .icon}}<span>{{.label}}</span></a>{{end}}
+
+{{define "top"}}{{template "head" .Title}}
+<body>
+  <a class="skip" href="#main">Langsung ke isi</a>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <span class="brand-mark">{{template "icon" "stamp"}}</span>
+      <span><strong>Perizinan</strong><small>DPMPTSP Lampung</small></span>
+    </div>
+    <nav aria-label="Menu utama">
+      <p class="nav-title">Kerja harian</p>
+      {{template "navlink" dict "url" "/" "key" "input" "active" .Active "icon" "plus" "label" "Input pendaftaran"}}
+      {{template "navlink" dict "url" "/data" "key" "data" "active" .Active "icon" "table" "label" "Tabel data"}}
+      {{template "navlink" dict "url" "/import" "key" "import" "active" .Active "icon" "upload" "label" "Import Excel"}}
+      <p class="nav-title">Pemantauan</p>
+      {{template "navlink" dict "url" "/dashboard" "key" "dashboard" "active" .Active "icon" "chart" "label" "Dashboard"}}
+      {{template "navlink" dict "url" "/masa-berlaku" "key" "masa" "active" .Active "icon" "calendar" "label" "Masa berlaku"}}
+      {{template "navlink" dict "url" "/sla" "key" "sla" "active" .Active "icon" "clock" "label" "Pemantauan SLA"}}
+      {{if .User.IsAdmin}}
+      <p class="nav-title">Administrator</p>
+      {{template "navlink" dict "url" "/pengguna" "key" "pengguna" "active" .Active "icon" "users" "label" "Pengguna"}}
+      {{end}}
+    </nav>
+    <div class="account">
+      <span class="account-name"><strong>{{.User.Name}}</strong><small>{{if .User.IsAdmin}}Administrator{{else}}Petugas{{end}} · {{.User.Username}}</small></span>
+      <form method="post" action="/logout" id="logout" data-user="{{.User.Username}}">
+        <button class="ghost" aria-label="Keluar" title="Keluar">{{template "icon" "logout"}}</button>
+      </form>
+    </div>
+  </aside>
+  <div class="content">
+    <header class="pagehead">
+      <button type="button" class="ghost menu-button" id="menu-button" aria-controls="sidebar" aria-expanded="false" aria-label="Buka menu">{{template "icon" "menu"}}</button>
+      <h1>{{.Title}}</h1>
+    </header>
+    <main id="main">
+      {{if .Flash}}<p class="alert success" role="status">{{template "icon" "check"}}{{.Flash}}</p>{{end}}
+      {{if .Error}}<p class="alert error" role="alert">{{template "icon" "alert"}}{{.Error}}</p>{{end}}
+{{end}}
+
+{{define "bottom"}}
+    </main>
+  </div>
+  <div class="scrim" id="scrim" hidden></div>
+</body>
+</html>{{end}}
+
+{{define "pager"}}
+<div class="pager">
+  <span>{{if .Total}}{{angka .From}}–{{angka .To}} dari {{angka .Total}} data{{else}}0 data{{end}}</span>
+  <span class="pager-buttons">
+    {{if .Prev}}<a class="button" href="{{.Prev}}">{{template "icon" "left"}}Sebelumnya</a>{{end}}
+    <span>Halaman {{angka .Current}} dari {{angka .Pages}}</span>
+    {{if .Next}}<a class="button" href="{{.Next}}">Berikutnya{{template "icon" "right"}}</a>{{end}}
+  </span>
+</div>
+{{end}}
+
+{{define "empty"}}<div class="empty">{{template "icon" "inbox"}}<p>{{.}}</p></div>{{end}}

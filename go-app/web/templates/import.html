@@ -1,0 +1,47 @@
+{{template "top" .}}
+<script src="/static/import.js" defer></script>
+<form id="import" class="narrow" novalidate>
+  <fieldset class="card">
+    <legend>1. Berkas dan penempatan</legend>
+    <label class="wide">Sektor untuk semua baris
+      <select name="sektor" required>
+        <option value="">Pilih sektor</option>
+        {{range .Sektor}}<option>{{.}}</option>{{end}}
+      </select>
+    </label>
+    <label>Kategori untuk semua baris
+      <select name="kategori" required>
+        <option value="">Pilih kategori</option>
+        {{range .Categories}}<option>{{.}}</option>{{end}}
+      </select>
+    </label>
+    <label>Berkas Excel (.xlsx, maksimal 10 MB)
+      <input type="file" name="file" accept=".xlsx" required>
+    </label>
+  </fieldset>
+
+  <div id="sheet-options" hidden>
+    <fieldset class="card">
+      <legend>2. Letak data</legend>
+      <label class="wide">Sheet <select name="sheet"></select></label>
+      <label>Baris judul kolom <input type="number" name="headerRow" min="1" max="100"></label>
+      <label>Baris data pertama <input type="number" name="dataRow" min="2" max="200"></label>
+    </fieldset>
+    <details class="card mapping">
+      <summary>3. Pasangan kolom <span id="mapping-summary" class="muted"></span></summary>
+      <div id="mapping" class="mapping-grid"></div>
+    </details>
+  </div>
+</form>
+
+<section id="preview" hidden>
+  <div id="preview-warning" class="alert warning" hidden></div>
+  <h2>4. Periksa hasilnya</h2>
+  <div class="card table-wrap"><table id="preview-table"></table></div>
+  <div class="savebar">
+    <p id="status" role="status"></p>
+    <button type="button" class="primary" id="commit" disabled>Import</button>
+  </div>
+</section>
+<p id="import-status" role="status"></p>
+{{template "bottom" .}}

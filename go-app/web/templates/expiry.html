@@ -1,0 +1,40 @@
+{{template "top" .}}
+<nav class="tiles" aria-label="Kelompok masa berlaku">
+  {{range .Tabs}}
+  <a class="tile status-{{.Key}}" href="{{.URL}}"{{if .Active}} aria-current="true"{{end}}>
+    <span class="tile-label">{{template "icon" (print "status-" .Key)}}{{.Label}}</span>
+    <strong>{{angka .Count}}</strong>
+    <small>{{.Hint}}</small>
+  </a>
+  {{end}}
+</nav>
+
+<div class="actionbar">
+  <span>{{if .Unknown}}{{angka .Unknown}} data lain belum punya tanggal berlaku yang bisa dibaca.{{end}}</span>
+  <a class="button" href="{{.FlipURL}}">{{template "icon" "sort"}}Balik urutan</a>
+</div>
+
+<div class="card table-wrap">
+  {{if .Rows}}
+  <table>
+    <thead><tr><th>Pengguna layanan</th><th>Nomor izin</th><th>Izin terbit</th><th>Berlaku hingga</th><th>Sisa waktu</th></tr></thead>
+    <tbody>
+      {{$status := .Status}}
+      {{range .Rows}}
+      <tr>
+        <td class="primary-cell"><a href="/data/{{.ID}}">{{if .Nama}}{{.Nama}}{{else}}(tanpa nama){{end}}</a><small>{{.Sektor}}</small></td>
+        <td>{{if .NomorIzin}}{{.NomorIzin}}{{else}}-{{end}}</td>
+        <td class="num">{{tanggal .TanggalIzin}}</td>
+        <td class="num">{{if eq $status "selamanya"}}-{{else}}{{tanggal .MasaBerlaku}}{{end}}</td>
+        <td><span class="badge status-{{$status}}">{{template "icon" (print "status-" $status)}}
+          {{- if eq $status "selamanya"}}Selama usaha berjalan{{else if eq $status "habis"}}Lewat {{abs .Days}} hari{{else if eq .Days 0}}Habis hari ini{{else}}{{.Days}} hari lagi{{end}}</span></td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+  {{else}}
+  {{template "empty" "Tidak ada izin di kelompok ini."}}
+  {{end}}
+</div>
+{{template "pager" .Pager}}
+{{template "bottom" .}}

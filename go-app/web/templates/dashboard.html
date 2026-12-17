@@ -1,0 +1,87 @@
+{{define "bars"}}
+<section class="card chart">
+  <h2>{{.title}}</h2>
+  {{if .bars}}
+  <ul class="bars">
+    {{range .bars}}
+    <li title="{{.Label}}: {{.Count}} ({{.Percent}}%)">
+      <span class="bar-label">{{.Label}}</span>
+      <span class="bar-value">{{angka .Count}} <small>{{.Percent}}%</small></span>
+      <svg class="bar-track" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect width="{{.Width}}" height="8"/></svg>
+    </li>
+    {{end}}
+  </ul>
+  {{else}}
+  <p class="muted">Belum ada data pada periode ini.</p>
+  {{end}}
+</section>
+{{end}}
+
+{{template "top" .}}
+<form class="toolbar card" method="get" action="/dashboard" data-live>
+  <label>Periode
+    <select name="tipe">
+      <option value="tahunan"{{if eq .Period.Type "tahunan"}} selected{{end}}>Tahunan</option>
+      <option value="triwulan"{{if eq .Period.Type "triwulan"}} selected{{end}}>Triwulan</option>
+      <option value="bulanan"{{if eq .Period.Type "bulanan"}} selected{{end}}>Bulanan</option>
+      <option value="semua"{{if eq .Period.Type "semua"}} selected{{end}}>Semua waktu</option>
+    </select>
+  </label>
+  <label data-period="tahunan triwulan bulanan">Tahun
+    <select name="tahun">
+      {{$year := .Period.Year}}
+      {{range .Data.Years}}<option{{if eq . $year}} selected{{end}}>{{.}}</option>{{end}}
+    </select>
+  </label>
+  <label data-period="triwulan">Triwulan
+    <select name="triwulan">
+      <option value="1"{{if eq .Period.Quarter 1}} selected{{end}}>TW1 (Jan–Mar)</option>
+      <option value="2"{{if eq .Period.Quarter 2}} selected{{end}}>TW2 (Apr–Jun)</option>
+      <option value="3"{{if eq .Period.Quarter 3}} selected{{end}}>TW3 (Jul–Sep)</option>
+      <option value="4"{{if eq .Period.Quarter 4}} selected{{end}}>TW4 (Okt–Des)</option>
+    </select>
+  </label>
+  <label data-period="bulanan">Bulan
+    <select name="bulan">
+      {{$month := .Period.Month}}
+      {{range .Months}}<option value="{{.Value}}"{{if eq .Value $month}} selected{{end}}>{{.Label}}</option>{{end}}
+    </select>
+  </label>
+  <noscript><button>Terapkan</button></noscript>
+</form>
+
+<div id="results">
+  <div class="tiles">
+    <div class="tile"><span class="tile-label">Permohonan</span><strong>{{angka .Data.Total}}</strong><small>pada periode ini</small></div>
+    <div class="tile"><span class="tile-label">Pelaku usaha</span><strong>{{angka .Data.Companies}}</strong><small>nama unik</small></div>
+    <div class="tile"><span class="tile-label">NIB</span><strong>{{angka .Data.NIBs}}</strong><small>nomor unik</small></div>
+    <div class="tile"><span class="tile-label">Rata-rata SLA</span><strong>{{if .Data.SLA.Done}}{{desimal .Data.SLA.Average}}{{else}}-{{end}}</strong><small>hari, dari {{angka .Data.SLA.Done}} izin terbit</small></div>
+  </div>
+
+  {{if .Data.Trend}}
+  <section class="card chart">
+    <h2>Permohonan per bulan, {{.Period.Year}}</h2>
+    <svg class="trend" viewBox="0 0 600 200" role="img" aria-label="Grafik batang permohonan per bulan">
+      <line x1="0" y1="170.5" x2="600" y2="170.5"/>
+      {{range .Data.Trend}}
+      <g{{if not .Active}} class="dim"{{end}}>
+        <title>{{.Label}}: {{.Count}} permohonan</title>
+        <rect class="hit" x="{{add .X -13}}" y="0" width="50" height="170"/>
+        {{if .Count}}<rect class="column" x="{{.X}}" y="{{.Y}}" width="24" height="{{.Width}}" rx="3"/>
+        <text class="value" x="{{add .X 12}}" y="{{add .Y -6}}">{{.Count}}</text>{{end}}
+        <text class="axis" x="{{add .X 12}}" y="190">{{.Label}}</text>
+      </g>
+      {{end}}
+    </svg>
+  </section>
+  {{end}}
+
+  <div class="charts">
+    {{template "bars" dict "title" "Kategori perizinan" "bars" .Data.Category}}
+    {{template "bars" dict "title" "Tingkat risiko" "bars" .Data.Risk}}
+    {{template "bars" dict "title" "Jenis dokumen" "bars" .Data.Document}}
+    {{template "bars" dict "title" "Jenis permohonan" "bars" .Data.Request}}
+    {{template "bars" dict "title" "10 lokasi usaha teratas" "bars" .Data.Location}}
+  </div>
+</div>
+{{template "bottom" .}}

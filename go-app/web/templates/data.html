@@ -1,0 +1,63 @@
+{{template "top" .}}
+<form class="toolbar card" method="get" action="/data" data-live>
+  <label class="search">Cari
+    <span class="with-icon">{{template "icon" "search"}}<input type="search" name="q" value="{{.Filter.Query}}" placeholder="Nama, NIB, atau nomor izin"></span>
+  </label>
+  <label>Sektor
+    <select name="sektor">
+      <option value="">Semua sektor</option>
+      {{$sektor := .Filter.Sektor}}
+      {{range .Sektor}}<option{{if eq . $sektor}} selected{{end}}>{{.}}</option>{{end}}
+    </select>
+  </label>
+  <label>Kategori
+    <select name="kategori">
+      <option value="">Semua kategori</option>
+      {{$kategori := .Filter.Kategori}}
+      {{range .Categories}}<option{{if eq . $kategori}} selected{{end}}>{{.}}</option>{{end}}
+    </select>
+  </label>
+  <noscript><button>Terapkan</button></noscript>
+</form>
+
+<div id="results">
+  <form method="post" action="/data/hapus" data-confirm="Hapus {n} data terpilih? Data yang dihapus tidak bisa dikembalikan.">
+    <input type="hidden" name="kembali" value="{{.Here}}">
+    <div class="actionbar">
+      <span id="selected-count" aria-live="polite">Belum ada yang dipilih</span>
+      <button class="danger" id="delete-button" disabled>{{template "icon" "trash"}}Hapus</button>
+      <a class="button" href="{{.ExportURL}}">{{template "icon" "download"}}Export Excel</a>
+    </div>
+    <div class="card table-wrap">
+      {{if .Rows}}
+      <table>
+        <thead>
+          <tr>
+            <th class="tight"><input type="checkbox" id="select-all" aria-label="Pilih semua di halaman ini"></th>
+            <th>Pengguna layanan</th><th>Sektor dan kategori</th><th>Nomor izin</th>
+            <th>Permohonan</th><th>Izin terbit</th><th>Berlaku hingga</th><th>Petugas</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .Rows}}
+          <tr>
+            <td class="tight"><input type="checkbox" name="id" value="{{.ID}}" aria-label="Pilih {{.Nama}}"></td>
+            <td class="primary-cell"><a href="/data/{{.ID}}">{{if .Nama}}{{.Nama}}{{else}}(tanpa nama){{end}}</a><small>{{if .NIB}}NIB {{.NIB}}{{else}}NIB belum diisi{{end}}</small></td>
+            <td class="clamp" title="{{.Sektor}}"><span>{{.Sektor}}</span><small>{{.Kategori}}{{if .JenisDokumen}} · {{.JenisDokumen}}{{end}}</small></td>
+            <td>{{if .NomorIzin}}{{.NomorIzin}}{{else}}-{{end}}</td>
+            <td class="num">{{tanggal .TanggalPermohonan}}</td>
+            <td class="num">{{tanggal .TanggalIzin}}</td>
+            <td class="num">{{if eq .MasaBerlaku "Selama Pelaku Usaha Menjalankan Kegiatan Usaha"}}<span class="badge info">Selamanya</span>{{else}}{{tanggal .MasaBerlaku}}{{end}}</td>
+            <td>{{.CreatedBy}}</td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+      {{else}}
+      {{template "empty" "Tidak ada data yang cocok. Ubah kata pencarian atau filternya."}}
+      {{end}}
+    </div>
+  </form>
+  {{template "pager" .Pager}}
+</div>
+{{template "bottom" .}}

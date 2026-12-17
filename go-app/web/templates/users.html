@@ -1,0 +1,50 @@
+{{template "top" .}}
+<div class="users">
+  <div class="card table-wrap">
+    <table>
+      <thead><tr><th>Akun</th><th>Peran</th><th>Dibuat</th><th>Tindakan</th></tr></thead>
+      <tbody>
+        {{$me := .User.ID}}
+        {{range .Accounts}}
+        <tr>
+          <td class="primary-cell"><strong>{{.Name}}</strong><small>{{.Username}}</small></td>
+          <td><span class="badge {{if .IsAdmin}}info{{end}}">{{if .IsAdmin}}Administrator{{else}}Petugas{{end}}</span></td>
+          <td class="num">{{if .CreatedAt}}{{.CreatedAt.Format "02/01/2006"}}{{else}}-{{end}}</td>
+          <td class="row-actions">
+            <details>
+              <summary class="button">{{template "icon" "key"}}Ganti password</summary>
+              <form method="post" action="/pengguna/{{.ID}}/password">
+                <label>Password baru <input type="password" name="password" minlength="6" maxlength="72" autocomplete="new-password" required></label>
+                <label>Ulangi password <input type="password" name="konfirmasi" minlength="6" maxlength="72" autocomplete="new-password" required></label>
+                <button class="primary">Perbarui password</button>
+              </form>
+            </details>
+            {{if eq .ID $me}}
+            <small>Akun kamu</small>
+            {{else}}
+            <form method="post" action="/pengguna/{{.ID}}/hapus" data-confirm="Hapus akun {{.Username}}? Dia tidak bisa masuk lagi.">
+              <button class="danger">{{template "icon" "trash"}}Hapus</button>
+            </form>
+            {{end}}
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+
+  <form class="card add-user" method="post" action="/pengguna">
+    <h2>Tambah akun</h2>
+    <label>Nama lengkap <input name="nama" required></label>
+    <label>Username <input name="username" pattern="[a-z0-9._\-]+" maxlength="40" autocapitalize="none" spellcheck="false" autocomplete="off" required><small>Huruf kecil dan angka, tanpa spasi.</small></label>
+    <label>Password <input type="password" name="password" minlength="6" maxlength="72" autocomplete="new-password" required><small>Minimal 6 karakter.</small></label>
+    <label>Peran
+      <select name="role">
+        <option value="petugas">Petugas</option>
+        <option value="admin">Administrator</option>
+      </select>
+    </label>
+    <button class="primary">{{template "icon" "plus"}}Buat akun</button>
+  </form>
+</div>
+{{template "bottom" .}}
