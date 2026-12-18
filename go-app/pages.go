@@ -62,7 +62,14 @@ var templateFuncs = template.FuncMap{
 		return strings.Replace(strconv.FormatFloat(n, 'f', 1, 64), ".", ",", 1)
 	},
 	"angka": thousands,
-	"add":   func(a, b int) int { return a + b },
+	"sum": func(bars []bar) int {
+		total := 0
+		for _, b := range bars {
+			total += b.Count
+		}
+		return total
+	},
+	"add": func(a, b int) int { return a + b },
 	"abs": func(n int) int {
 		return max(n, -n)
 	},
@@ -156,11 +163,23 @@ type dataView struct {
 	Pager      pager
 	Here       string
 	ExportURL  string
+
+	// Mode semua kolom: 31 kolom seperti aplikasi lama, sel bisa diubah langsung.
+	Full      bool
+	Columns   []column
+	Options   string
+	ModeURL   string
+	ClearURL  string
+	Filtering bool
 }
 
 func requestFilter(r *http.Request) listFilter {
 	q := r.URL.Query()
-	return listFilter{Sektor: q.Get("sektor"), Kategori: q.Get("kategori"), Query: strings.TrimSpace(q.Get("q"))}
+	return listFilter{
+		Sektor: q.Get("sektor"), Kategori: q.Get("kategori"),
+		Nama: strings.TrimSpace(q.Get("nama")), NIB: strings.TrimSpace(q.Get("nib")),
+		Izin: strings.TrimSpace(q.Get("izin")),
+	}
 }
 
 func (s *server) dataPage(w http.ResponseWriter, r *http.Request) {
@@ -179,8 +198,26 @@ func (s *server) dataPage(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	q := url.Values{"sektor": {filter.Sektor}, "kategori": {filter.Kategori}, "q": {filter.Query}}
+	q := url.Values{
+		"sektor": {filter.Sektor}, "kategori": {filter.Kategori},
+		"nama": {filter.Nama}, "nib": {filter.NIB}, "izin": {filter.Izin},
+	}
 	view.ExportURL = "/data/export.xlsx?" + q.Encode()
+	view.Filtering = filter != listFilter{}
+
+	view.Full = r.URL.Query().Get("kolom") == "lengkap"
+	if view.Full {
+		view.Columns = fullColumns
+		view.Options = editOptions(s.sektor)
+		q.Set("kolom", "lengkap")
+		view.ModeURL = withParam(r, "kolom", "")
+	} else {
+		view.ModeURL = withParam(r, "kolom", "lengkap")
+	}
+	view.ClearURL = "/data"
+	if view.Full {
+		view.ClearURL = "/data?kolom=lengkap"
+	}
 	q.Set("hal", strconv.Itoa(view.Pager.Current))
 	view.Here = "/data?" + q.Encode()
 	s.render(w, http.StatusOK, "data.html", view)

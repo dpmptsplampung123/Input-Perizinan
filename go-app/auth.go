@@ -120,10 +120,19 @@ func (u user) IsAdmin() bool { return u.Role == "admin" }
 type loginView struct {
 	Username string
 	Error    string
+	Notice   string
 }
 
 func (s *server) loginPage(w http.ResponseWriter, r *http.Request) {
-	s.render(w, http.StatusOK, "login.html", loginView{})
+	if s.setupAllowed(r) {
+		http.Redirect(w, r, "/setup", http.StatusSeeOther)
+		return
+	}
+	view := loginView{}
+	if r.URL.Query().Get("pesan") == "setup" {
+		view.Notice = "Admin pertama sudah dibuat. Silakan masuk."
+	}
+	s.render(w, http.StatusOK, "login.html", view)
 }
 
 // Dipakai saat akun tidak ditemukan supaya lama responsnya tidak membocorkan
@@ -141,14 +150,14 @@ func (s *server) login(w http.ResponseWriter, r *http.Request) {
 		bcrypt.CompareHashAndPassword(dummyHash, []byte(password))
 	case err != nil:
 		log.Printf("login: %v", err)
-		s.render(w, http.StatusServiceUnavailable, "login.html", loginView{username, "Database tidak bisa dihubungi. Coba lagi."})
+		s.render(w, http.StatusServiceUnavailable, "login.html", loginView{Username: username, Error: "Database tidak bisa dihubungi. Coba lagi."})
 		return
 	case bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) == nil:
 		http.SetCookie(w, sessionCookie(r, s.session.encode(u, time.Now()), int(sessionTTL.Seconds())))
-		http.Redirect(w, r, "/", http.StatusSeeOther)
+		http.Redirect(w, r, "/beranda", http.StatusSeeOther)
 		return
 	}
-	s.render(w, http.StatusUnauthorized, "login.html", loginView{username, "Username atau password salah."})
+	s.render(w, http.StatusUnauthorized, "login.html", loginView{Username: username, Error: "Username atau password salah."})
 }
 
 func (s *server) logout(w http.ResponseWriter, r *http.Request) {

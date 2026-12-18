@@ -17,6 +17,27 @@
 </section>
 {{end}}
 
+{{define "donut"}}
+<section class="card chart">
+  <h2>{{.title}}</h2>
+  {{if .bars}}
+  <div class="donut-wrap">
+    <svg class="donut" viewBox="0 0 42 42" role="img" aria-label="{{.title}}">
+      <g transform="rotate(-90 21 21)">
+        {{range .bars}}<circle class="slice s{{.Slot}}" cx="21" cy="21" r="15.9155" fill="none" stroke-width="6" stroke-dasharray="{{.Dash}}" stroke-dashoffset="{{.Offset}}"><title>{{.Label}}: {{.Count}} ({{.Percent}}%)</title></circle>{{end}}
+      </g>
+      <text class="donut-total" x="21" y="22.4">{{angka (sum .bars)}}</text>
+    </svg>
+    <ul class="legend">
+      {{range .bars}}<li><i class="swatch s{{.Slot}}" aria-hidden="true"></i><span>{{.Label}}</span><strong>{{angka .Count}}</strong><small>{{.Percent}}%</small></li>{{end}}
+    </ul>
+  </div>
+  {{else}}
+  <p class="muted">Belum ada data pada periode ini.</p>
+  {{end}}
+</section>
+{{end}}
+
 {{template "top" .}}
 <form class="toolbar card" method="get" action="/dashboard" data-live>
   <label>Periode
@@ -58,18 +79,23 @@
     <div class="tile"><span class="tile-label">Rata-rata SLA</span><strong>{{if .Data.SLA.Done}}{{desimal .Data.SLA.Average}}{{else}}-{{end}}</strong><small>hari, dari {{angka .Data.SLA.Done}} izin terbit</small></div>
   </div>
 
-  {{if .Data.Trend}}
+  {{if .Data.Trend.Dots}}
+  {{$many := gt (len .Data.Trend.Dots) 14}}
   <section class="card chart">
-    <h2>Permohonan per bulan, {{.Period.Year}}</h2>
-    <svg class="trend" viewBox="0 0 600 200" role="img" aria-label="Grafik batang permohonan per bulan">
-      <line x1="0" y1="170.5" x2="600" y2="170.5"/>
-      {{range .Data.Trend}}
-      <g{{if not .Active}} class="dim"{{end}}>
+    <h2>{{.Data.Trend.Title}}</h2>
+    <svg class="trend" viewBox="0 0 600 205" role="img" aria-label="Grafik garis jumlah permohonan per bulan">
+      <line class="grid" x1="24" y1="24" x2="576" y2="24"/>
+      <line x1="24" y1="170" x2="576" y2="170"/>
+      <text class="axis end" x="18" y="28">{{angka .Data.Trend.Top}}</text>
+      <text class="axis end" x="18" y="174">0</text>
+      <polyline class="line" points="{{.Data.Trend.Points}}"/>
+      {{range .Data.Trend.Dots}}
+      <g class="point{{if not .Active}} dim{{end}}">
         <title>{{.Label}}: {{.Count}} permohonan</title>
-        <rect class="hit" x="{{add .X -13}}" y="0" width="50" height="170"/>
-        {{if .Count}}<rect class="column" x="{{.X}}" y="{{.Y}}" width="24" height="{{.Width}}" rx="3"/>
-        <text class="value" x="{{add .X 12}}" y="{{add .Y -6}}">{{.Count}}</text>{{end}}
-        <text class="axis" x="{{add .X 12}}" y="190">{{.Label}}</text>
+        <circle class="hit" cx="{{.X}}" cy="{{.Y}}" r="14"/>
+        <circle class="dot" cx="{{.X}}" cy="{{.Y}}" r="4"/>
+        {{if and .Count (not $many)}}<text class="value" x="{{.X}}" y="{{add .Y -10}}">{{.Count}}</text>{{end}}
+        {{if .ShowLabel}}<text class="axis" x="{{.X}}" y="192">{{.Label}}</text>{{end}}
       </g>
       {{end}}
     </svg>
@@ -77,10 +103,10 @@
   {{end}}
 
   <div class="charts">
-    {{template "bars" dict "title" "Kategori perizinan" "bars" .Data.Category}}
+    {{template "donut" dict "title" "Kategori perizinan" "bars" .Data.Category}}
     {{template "bars" dict "title" "Tingkat risiko" "bars" .Data.Risk}}
     {{template "bars" dict "title" "Jenis dokumen" "bars" .Data.Document}}
-    {{template "bars" dict "title" "Jenis permohonan" "bars" .Data.Request}}
+    {{template "donut" dict "title" "Jenis permohonan" "bars" .Data.Request}}
     {{template "bars" dict "title" "10 lokasi usaha teratas" "bars" .Data.Location}}
   </div>
 </div>

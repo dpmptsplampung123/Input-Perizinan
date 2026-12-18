@@ -1,0 +1,29 @@
+{{template "head" "Buat admin pertama"}}
+<body class="login-page">
+  <main class="login">
+    <section class="login-brand">
+      <span class="brand-mark large">{{template "icon" "stamp"}}</span>
+      <h1>Sistem Informasi Perizinan</h1>
+      <p>Belum ada akun di database ini. Buat administrator pertama untuk mulai memakai aplikasi.</p>
+    </section>
+    <section class="login-form">
+      <h2>Buat admin pertama</h2>
+      <p class="muted">Kode setup tercetak di log server saat aplikasi dinyalakan.</p>
+      {{if .Error}}<p class="alert error" role="alert">{{template "icon" "alert"}}{{.Error}}</p>{{end}}
+      <form method="post" action="/setup">
+        <label for="kode">Kode setup</label>
+        <input id="kode" name="kode" autocomplete="off" autocapitalize="characters" spellcheck="false" required autofocus>
+        <label for="nama">Nama lengkap</label>
+        <input id="nama" name="nama" value="{{.Name}}" autocomplete="name" required>
+        <label for="username">Username</label>
+        <input id="username" name="username" value="{{.Username}}" pattern="[a-z0-9._\-]+" maxlength="40" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" minlength="6" maxlength="72" autocomplete="new-password" required>
+        <label for="konfirmasi">Ulangi password</label>
+        <input id="konfirmasi" name="konfirmasi" type="password" minlength="6" maxlength="72" autocomplete="new-password" required>
+        <button class="primary">Buat admin</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

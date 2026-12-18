@@ -76,7 +76,9 @@ type record struct {
 type listFilter struct {
 	Sektor   string
 	Kategori string
-	Query    string
+	Nama     string
+	NIB      string
+	Izin     string // nomor izin
 }
 
 var errDuplicateUsername = errors.New("username sudah dipakai")
@@ -397,13 +399,17 @@ func (s *store) deletePermits(ctx context.Context, ids []int32) (int64, error) {
 
 func (f listFilter) where() (string, []any) {
 	// Tanda % dan _ dari petugas dicari apa adanya.
-	like := ""
-	if f.Query != "" {
-		like = "%" + strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(f.Query) + "%"
+	escape := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+	like := func(text string) string {
+		if text == "" {
+			return ""
+		}
+		return "%" + escape.Replace(text) + "%"
 	}
 	return ` WHERE ($1 = '' OR sektor = $1) AND ($2 = '' OR kategori_perizinan = $2)
-		AND ($3 = '' OR nama_pengguna_layanan ILIKE $3 OR nib ILIKE $3 OR nomor_izin ILIKE $3)`,
-		[]any{f.Sektor, f.Kategori, like}
+		AND ($3 = '' OR nama_pengguna_layanan ILIKE $3) AND ($4 = '' OR nib ILIKE $4)
+		AND ($5 = '' OR nomor_izin ILIKE $5)`,
+		[]any{f.Sektor, f.Kategori, like(f.Nama), like(f.NIB), like(f.Izin)}
 }
 
 func (s *store) countPermits(ctx context.Context, f listFilter) (total int, err error) {
@@ -417,7 +423,7 @@ func (s *store) permits(ctx context.Context, f listFilter, limit, offset int) ([
 	where, args := f.where()
 	query := `SELECT ` + recordSelect + ` FROM perizinan` + where + ` ORDER BY created_at DESC, id DESC`
 	if limit > 0 {
-		query += ` LIMIT $4 OFFSET $5`
+		query += ` LIMIT $6 OFFSET $7`
 		args = append(args, limit, offset)
 	}
 	rows, err := s.pool.Query(ctx, query, args...)

@@ -6,13 +6,17 @@ Pengganti aplikasi Streamlit di folder induk. Keduanya memakai database yang sam
 
 | Alamat | Isi |
 |---|---|
+| `/beranda` | Sapaan, ringkasan angka, dan pintasan. Halaman pertama setelah masuk |
 | `/` | Input pendaftaran dengan saran instan dan isi otomatis data perusahaan |
-| `/data` | Cari, ubah, hapus, dan export Excel |
-| `/import` | Import Excel format PKL dengan pratinjau |
-| `/dashboard` | Ringkasan per tahun, triwulan, bulan, atau semua waktu |
+| `/data` | Cari (nama, NIB, nomor izin, sektor, kategori), ubah, hapus, dan export Excel. Tombol "Tampilan lengkap" menampilkan semua kolom, dan sel bisa diubah langsung dengan klik dua kali |
+| `/import` | Import `.xlsx` atau `.xls` format PKL dengan pratinjau. Baris yang gagal dilaporkan, baris lain tetap tersimpan |
+| `/dashboard` | Ringkasan per tahun, triwulan, bulan, atau semua waktu, dengan grafik garis dan donat |
 | `/masa-berlaku` | Izin yang kritis, perlu perhatian, habis, aman, dan seumur hidup |
 | `/sla` | Lama proses dari permohonan sampai izin terbit |
 | `/pengguna` | Kelola akun, khusus administrator |
+| `/perawatan` | Status database dan perapian tulisan "Seumur Hidup" lama, khusus administrator (pengganti `migrate_db.py`) |
+| `/healthz` | Menjawab `ok` bila database hidup, untuk pemantau luar |
+| `/setup` | Membuat admin pertama. Hanya terbuka selama tabel `users` kosong |
 
 ## Menjalankan
 
@@ -30,13 +34,18 @@ go run .
 
 4. Buka http://127.0.0.1:8080.
 
+Saat dijalankan, aplikasi membuat tabel yang belum ada (setara `init_database()` di Python). Bila belum ada akun, log menampilkan kode setup sekali pakai. Buka `/setup`, masukkan kode itu, lalu buat admin pertama. Kode tetap bisa ditentukan sendiri lewat variabel `SETUP_CODE`. Tidak ada akun bawaan seperti `admin/admin123`.
+
+Aplikasi juga memeriksa database sendiri tiap 6 jam supaya proyek Supabase gratis tidak dijeda, jadi `keep_alive.py` tidak diperlukan lagi.
+
 `sektor.txt` adalah salinan `../a.txt`. Ubah keduanya bila daftar sektor berubah.
 
 ## Beda dengan aplikasi lama
 
 - Filter periode di dashboard sekarang benar-benar dipakai. Di aplikasi lama filternya tidak berpengaruh (`get_analytics_metrics` menyusun klausa `WHERE` tetapi tidak memakainya), jadi angkanya bisa berbeda.
-- Data diubah lewat form lengkap, bukan langsung di sel tabel.
-- Import hanya menerima `.xlsx`. Berkas `.xls` disimpan ulang dulu dari Excel.
+- Admin pertama dibuat lewat halaman `/setup` dengan kode dari log, bukan akun `admin/admin123` yang sandinya bisa ditebak.
+- Edit cepat di tabel memakai klik dua kali pada sel, lalu Enter untuk menyimpan dan Esc untuk batal. Sel tanggal, pilihan, dan masa berlaku divalidasi seperti di form.
+- Berkas `.xls` lama dibaca langsung. Berkas yang diberi sandi atau berformat sebelum Excel 97 ditolak dengan pesan yang jelas.
 
 ## Tes
 

@@ -1,0 +1,27 @@
+{{template "top" .}}
+<div class="narrow stack">
+  {{if .Fixed}}<p class="alert success" role="status">{{template "icon" "check"}}{{.Fixed}} data sudah dirapikan.</p>{{end}}
+
+  <section class="card pad">
+    <h2>Status database</h2>
+    <dl class="facts">
+      <div><dt>Data perizinan</dt><dd>{{angka .Permits}}</dd></div>
+      <div><dt>Akun</dt><dd>{{angka .Users}}</dd></div>
+      <div><dt>Waktu tanggap</dt><dd>{{.Latency}}</dd></div>
+    </dl>
+    <p class="muted">Aplikasi memeriksa database sendiri setiap 6 jam supaya proyek Supabase gratis tidak dijeda. Pemantau luar bisa memakai alamat <code>/healthz</code>, yang menjawab <code>ok</code> bila database hidup.</p>
+  </section>
+
+  <section class="card pad">
+    <h2>Rapikan masa berlaku lama</h2>
+    {{if .Legacy}}
+    <p>{{angka .Legacy}} data masih memakai tulisan lama "Seumur Hidup". Tulisan ini diganti menjadi "Selama Pelaku Usaha Menjalankan Kegiatan Usaha", seperti pada skrip <code>migrate_db.py</code> di aplikasi lama.</p>
+    <form method="post" action="/perawatan/masa-berlaku" data-confirm="Ganti tulisan masa berlaku pada {{.Legacy}} data?">
+      <button class="primary">Rapikan {{angka .Legacy}} data</button>
+    </form>
+    {{else}}
+    <p class="muted">Tidak ada data yang memakai tulisan lama. Tidak ada yang perlu dirapikan.</p>
+    {{end}}
+  </section>
+</div>
+{{template "bottom" .}}

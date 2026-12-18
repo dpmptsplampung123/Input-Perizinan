@@ -33,6 +33,9 @@ type server struct {
 	session sessions
 	tmpl    *template.Template
 	sektor  []string
+
+	// Kode untuk membuat admin pertama; kosong bila akun sudah ada.
+	setupCode string
 }
 
 func main() {
@@ -52,6 +55,12 @@ func main() {
 	}
 	defer st.pool.Close()
 
+	// Sama seperti init_database di aplikasi lama: tabel dibuat bila belum ada.
+	if err := st.ensureSchema(ctx); err != nil {
+		log.Printf("Peringatan: tabel tidak bisa disiapkan (%v). Dilanjutkan dengan tabel yang ada.", err)
+	}
+	go keepAlive(ctx, st, 6*time.Hour)
+
 	secret := []byte(os.Getenv("SESSION_SECRET"))
 	if len(secret) < 32 {
 		secret = make([]byte, 32)
@@ -67,9 +76,18 @@ func main() {
 		}
 	}
 
+	app := newServer(st, secret)
+	if n, err := st.userCount(ctx); err == nil && n == 0 {
+		app.setupCode = os.Getenv("SETUP_CODE")
+		if app.setupCode == "" {
+			app.setupCode = newSetupCode()
+		}
+		log.Printf("Belum ada akun. Buka /setup untuk membuat admin pertama. Kode setup: %s", app.setupCode)
+	}
+
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           newServer(st, secret).routes(),
+		Handler:           app.routes(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       60 * time.Second,
 		WriteTimeout:      60 * time.Second,
@@ -107,14 +125,20 @@ func (s *server) routes() http.Handler {
 	}
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static)))
 
+	mux.HandleFunc("GET /healthz", s.healthz)
+	mux.HandleFunc("GET /setup", s.setupPage)
+	mux.HandleFunc("POST /setup", s.setup)
+
 	mux.HandleFunc("GET /login", s.loginPage)
 	mux.HandleFunc("POST /login", s.login)
 	mux.HandleFunc("POST /logout", s.logout)
 
+	mux.HandleFunc("GET /beranda", s.requireUser(s.homePage))
 	mux.HandleFunc("GET /{$}", s.requireUser(s.inputPage))
 	mux.HandleFunc("GET /api/saran", s.requireUser(s.suggestions))
 	mux.HandleFunc("POST /api/perizinan", s.requireUser(s.createPermit))
 	mux.HandleFunc("PUT /api/perizinan/{id}", s.requireUser(s.updatePermit))
+	mux.HandleFunc("PATCH /api/perizinan/{id}", s.requireUser(s.patchPermit))
 
 	mux.HandleFunc("GET /data", s.requireUser(s.dataPage))
 	mux.HandleFunc("GET /data/export.xlsx", s.requireUser(s.exportData))
@@ -133,6 +157,9 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("POST /pengguna", s.requireAdmin(s.createUser))
 	mux.HandleFunc("POST /pengguna/{id}/hapus", s.requireAdmin(s.deleteUser))
 	mux.HandleFunc("POST /pengguna/{id}/password", s.requireAdmin(s.changePassword))
+
+	mux.HandleFunc("GET /perawatan", s.requireAdmin(s.maintenancePage))
+	mux.HandleFunc("POST /perawatan/masa-berlaku", s.requireAdmin(s.fixLifetime))
 
 	// Menolak POST lintas situs (CSRF).
 	return securityHeaders(logDuration(http.NewCrossOriginProtection().Handler(mux)))

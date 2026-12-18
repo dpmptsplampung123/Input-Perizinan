@@ -269,3 +269,57 @@ func writeJSON(w http.ResponseWriter, status int, value any) {
 	w.WriteHeader(status)
 	json.NewEncoder(w).Encode(value)
 }
+
+// patchPermit mengubah satu isian dari tabel data tanpa membuka form.
+func (s *server) patchPermit(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(r)
+	if !ok {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "Data tidak ditemukan."})
+		return
+	}
+	var req patchRequest
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10)).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Data tidak bisa dibaca."})
+		return
+	}
+	i := slices.IndexFunc(fullColumns, func(c column) bool { return c.Key == req.Field && c.Kind != "" })
+	if i < 0 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Kolom ini tidak bisa diubah."})
+		return
+	}
+	col := fullColumns[i]
+
+	old, err := s.store.permitByID(r.Context(), id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "Data ini sudah dihapus."})
+		return
+	}
+	if err != nil {
+		saveFailed(w, err)
+		return
+	}
+	updated := old.permit
+	target := updated.field(col.Key)
+	*target = cleanField(col.Kind, req.Value)
+	if message := updated.normalize(s.sektor, &old.permit); message != "" {
+		writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": message})
+		return
+	}
+
+	user := currentUser(r).Username
+	if err := s.store.updatePermit(r.Context(), id, updated, user); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "Data ini sudah dihapus."})
+			return
+		}
+		saveFailed(w, err)
+		return
+	}
+	now := time.Now()
+	writeJSON(w, http.StatusOK, patchResult{
+		Value:     *updated.field(col.Key),
+		Display:   col.Display(record{ID: id, permit: updated}),
+		UpdatedBy: user,
+		UpdatedAt: stamp(&now),
+	})
+}

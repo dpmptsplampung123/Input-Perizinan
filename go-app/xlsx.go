@@ -30,6 +30,8 @@ type workbook struct {
 	paths  map[string]string // nama sheet -> lokasi XML
 	shared []string
 	dates  []bool // per indeks gaya: apakah formatnya tanggal
+
+	legacy *legacyBook // terisi bila berkasnya .xls
 }
 
 func (w *workbook) decode(name string, into any) error {
@@ -61,6 +63,9 @@ type richText struct {
 func (r richText) String() string { return r.T + strings.Join(r.Runs, "") }
 
 func openWorkbook(data []byte) (*workbook, error) {
+	if bytes.HasPrefix(data, []byte(oleMagic)) {
+		return openXLS(data)
+	}
 	zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
 	if err != nil {
 		return nil, errBadWorkbook
@@ -139,11 +144,14 @@ func openWorkbook(data []byte) (*workbook, error) {
 		}
 		for _, cell := range styles.Cells {
 			id := cell.Format
-			builtin := id >= 14 && id <= 17 || id == 22 || id >= 27 && id <= 36 || id >= 50 && id <= 58
-			w.dates = append(w.dates, builtin || custom[id])
+			w.dates = append(w.dates, isBuiltinDateFormat(id) || custom[id])
 		}
 	}
 	return w, nil
+}
+
+func isBuiltinDateFormat(id int) bool {
+	return id >= 14 && id <= 17 || id == 22 || id >= 27 && id <= 36 || id >= 50 && id <= 58
 }
 
 // isDateFormat mengenali kode format yang memuat tahun atau hari.
@@ -187,6 +195,9 @@ func columnIndex(ref string) int {
 
 // rows mengembalikan isi sheet sebagai teks. Sel bertanggal menjadi YYYY-MM-DD.
 func (w *workbook) rows(sheet string) ([][]string, error) {
+	if w.legacy != nil {
+		return w.legacy.rows(sheet)
+	}
 	location, ok := w.paths[sheet]
 	if !ok {
 		return nil, fmt.Errorf("sheet %q tidak ada", sheet)

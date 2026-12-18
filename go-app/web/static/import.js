@@ -115,6 +115,7 @@ async function refresh() {
     return;
   }
   const current = ++sequence;
+  document.getElementById("import-errors").hidden = true;
   commit.disabled = true;
   say(note, "Membaca berkas…");
   try {
@@ -148,10 +149,21 @@ commit.addEventListener("click", async () => {
   try {
     const result = await send("/api/import", body());
     form.reset();
+    document.getElementById("import-errors").hidden = true;
     options.hidden = true;
     preview.hidden = true;
     document.getElementById("mapping").replaceChildren();
-    say(note, `${result.imported} data berhasil diimport.`, "ok");
+    const failures = result.errors || [];
+    const box = document.getElementById("import-errors");
+    box.hidden = !result.failed;
+    document.getElementById("import-error-list").replaceChildren(...failures.map((line) => element("li", line)));
+    if (result.failed) {
+      const more = result.failed > failures.length ? ` (${failures.length} pertama ditampilkan)` : "";
+      say(note, `${result.imported} data berhasil diimport, ${result.failed} gagal${more}.`, "error");
+      box.open = true;
+    } else {
+      say(note, `${result.imported} data berhasil diimport.`, "ok");
+    }
   } catch (error) {
     commit.disabled = false;
     say(status, error.message, "error");

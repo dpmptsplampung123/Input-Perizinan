@@ -15,8 +15,8 @@
         {{range .Categories}}<option>{{.}}</option>{{end}}
       </select>
     </label>
-    <label>Berkas Excel (.xlsx, maksimal 10 MB)
-      <input type="file" name="file" accept=".xlsx" required>
+    <label>Berkas Excel (.xlsx atau .xls, maksimal 10 MB)
+      <input type="file" name="file" accept=".xlsx,.xls" required>
     </label>
   </fieldset>
 
@@ -44,4 +44,8 @@
   </div>
 </section>
 <p id="import-status" role="status"></p>
+<details id="import-errors" class="card pad" hidden>
+  <summary>Baris yang gagal</summary>
+  <ul id="import-error-list" class="plain"></ul>
+</details>
 {{template "bottom" .}}

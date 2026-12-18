@@ -21,6 +21,14 @@
   --good: #166534;
   --good-soft: #f0fdf4;
   --series: #0369a1;
+  --cat-1: #257de0;
+  --cat-2: #f47230;
+  --cat-3: #00b894;
+  --cat-4: #f2a600;
+  --cat-5: #ee7fac;
+  --cat-6: #008a17;
+  --cat-7: #6a4ce2;
+  --cat-8: #ec4647;
   --radius: 8px;
   --sidebar: 15.5rem;
 }
@@ -401,15 +409,38 @@ a.tile[aria-current="true"] { border-color: var(--accent); box-shadow: inset 0 0
 .bar-track rect { fill: var(--series); }
 .bars li:hover { background: var(--bg); }
 
-.trend { display: block; width: 100%; max-width: 46rem; height: auto; }
+.trend { display: block; width: 100%; max-width: 46rem; height: auto; overflow: visible; }
 .trend line { stroke: var(--line-strong); stroke-width: 1; }
+.trend line.grid { stroke: var(--line); stroke-dasharray: 3 4; }
+.trend .line { fill: none; stroke: var(--series); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .trend .hit { fill: transparent; }
-.trend .column { fill: var(--series); }
-.trend .dim .column { fill: var(--line-strong); }
-.trend g:hover .hit { fill: var(--muted); }
+.trend .dot { fill: var(--card); stroke: var(--series); stroke-width: 2; }
+.trend .dim .dot { stroke: var(--line-strong); }
+.trend .point:hover .dot { fill: var(--series); }
 .trend text { text-anchor: middle; font-size: 12px; }
+.trend text.end { text-anchor: end; }
 .trend .value { fill: var(--fg); font-weight: 600; }
 .trend .axis { fill: var(--fg-muted); }
+
+.donut-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; }
+.donut { width: 9.5rem; height: auto; flex: none; }
+.donut .slice { transition: stroke-width 0.15s; }
+.donut .slice:hover { stroke-width: 7; }
+.donut-total { text-anchor: middle; font-size: 5.5px; font-weight: 650; fill: var(--fg); }
+.legend { flex: 1 1 11rem; display: flex; flex-direction: column; gap: 0.45rem; margin: 0; padding: 0; list-style: none; font-size: 0.875rem; }
+.legend li { display: grid; grid-template-columns: auto 1fr auto auto; align-items: baseline; column-gap: 0.55rem; }
+.legend strong { font-variant-numeric: tabular-nums; }
+.legend small { min-width: 2.6rem; text-align: right; }
+.swatch { width: 0.7rem; height: 0.7rem; border-radius: 2px; align-self: center; }
+.s1 { background: var(--cat-1); stroke: var(--cat-1); }
+.s2 { background: var(--cat-2); stroke: var(--cat-2); }
+.s3 { background: var(--cat-3); stroke: var(--cat-3); }
+.s4 { background: var(--cat-4); stroke: var(--cat-4); }
+.s5 { background: var(--cat-5); stroke: var(--cat-5); }
+.s6 { background: var(--cat-6); stroke: var(--cat-6); }
+.s7 { background: var(--cat-7); stroke: var(--cat-7); }
+.s8 { background: var(--cat-8); stroke: var(--cat-8); }
+circle.s1, circle.s2, circle.s3, circle.s4, circle.s5, circle.s6, circle.s7, circle.s8 { background: none; }
 
 /* ---------- Import ---------- */
 
@@ -457,3 +488,33 @@ details.card > summary { padding: 0.85rem 1.25rem; font-weight: 650; cursor: poi
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+/* ---------- Beranda dan perawatan ---------- */
+
+.hero { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem 1.5rem; }
+.hero h2 { font-size: 1.35rem; }
+.plain { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.9rem; }
+.plain.two { columns: 2; column-gap: 2.5rem; display: block; }
+.plain.two li { break-inside: avoid; margin-bottom: 0.35rem; }
+.stack { display: flex; flex-direction: column; gap: 1rem; }
+.pad { padding: 1rem 1.25rem 1.25rem; }
+.pad h2 { margin-bottom: 0.6rem; }
+.pad form { margin-top: 0.75rem; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.75rem; margin: 0 0 0.9rem; }
+.facts dt { font-size: 0.8125rem; font-weight: 600; color: var(--fg-muted); }
+.facts dd { margin: 0; font-size: 1.4rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+code { padding: 0.05rem 0.3rem; background: var(--muted); border-radius: 4px; font-size: 0.85em; }
+
+/* ---------- Tabel semua kolom ---------- */
+
+.hint { margin: 0 0 0.5rem; }
+.table-wrap.full table { min-width: 140rem; }
+.table-wrap.full td { max-width: 20rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+td.editable { cursor: cell; }
+td.editable:hover { background: var(--accent-soft); }
+td.editable:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+td.editing { padding: 0; overflow: visible; background: var(--card); }
+.cell-editor { min-width: 12rem; width: 100%; height: 100%; margin: 0; border-radius: 0; border-color: var(--accent); }
+td.saving { opacity: 0.55; }
+td.saved { background: var(--good-soft); transition: background 0.4s; }
+td.failed { background: var(--danger-soft); outline: 1px solid var(--danger); outline-offset: -1px; }

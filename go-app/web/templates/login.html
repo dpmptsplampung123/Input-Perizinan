@@ -9,6 +9,7 @@
     <section class="login-form">
       <h2>Masuk</h2>
       <p class="muted">Khusus petugas dan administrator.</p>
+      {{if .Notice}}<p class="alert success" role="status">{{template "icon" "check"}}{{.Notice}}</p>{{end}}
       {{if .Error}}<p class="alert error" role="alert">{{template "icon" "alert"}}{{.Error}}</p>{{end}}
       <form method="post" action="/login">
         <label for="username">Username</label>

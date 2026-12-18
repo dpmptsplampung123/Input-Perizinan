@@ -2,6 +2,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"io"
 	"log"
@@ -10,6 +11,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 const maxUpload = 10 << 20
@@ -181,6 +184,7 @@ type importResult struct {
 	WithoutName int            `json:"withoutName"`
 	Preview     []permit       `json:"preview"`
 	permits     []permit
+	rows        []int // nomor baris di Excel untuk tiap isi permits (mulai dari 1)
 }
 
 // parseImport membaca berkas sesuai pilihan petugas. option mengembalikan nilai
@@ -238,6 +242,7 @@ func parseImport(data []byte, option func(string) string, sektor, category strin
 			res.WithoutName++
 		}
 		res.permits = append(res.permits, p)
+		res.rows = append(res.rows, i+1)
 	}
 	res.Total = len(res.permits)
 	res.Preview = append(res.Preview, res.permits[:min(20, res.Total)]...)
@@ -280,7 +285,7 @@ func (s *server) readImport(w http.ResponseWriter, r *http.Request) (*importResu
 	if err != nil {
 		log.Printf("import: %v", err)
 		if errors.Is(err, errBadWorkbook) {
-			return refuse("Berkas bukan .xlsx. Simpan ulang dari Excel sebagai \"Excel Workbook (.xlsx)\".")
+			return refuse("Berkas bukan .xlsx atau .xls yang bisa dibaca. Simpan ulang dari Excel sebagai \"Excel Workbook (.xlsx)\".")
 		}
 		return refuse("Berkas tidak bisa dibaca: " + err.Error())
 	}
@@ -302,9 +307,46 @@ func (s *server) importCommit(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "Tidak ada baris data untuk disimpan."})
 		return
 	}
-	if err := s.store.insertMany(r.Context(), res.permits, currentUser(r).Username); err != nil {
-		saveFailed(w, err)
+	imported, failures := s.saveImport(r.Context(), res, currentUser(r).Username)
+	if imported == 0 {
+		log.Printf("import: semua baris gagal: %v", failures)
+		writeJSON(w, http.StatusServiceUnavailable, map[string]any{
+			"error": "Tidak ada data yang tersimpan. " + strings.Join(failures[:min(3, len(failures))], " "),
+		})
 		return
 	}
-	writeJSON(w, http.StatusCreated, map[string]int{"imported": res.Total})
+	writeJSON(w, http.StatusCreated, map[string]any{"imported": imported, "failed": res.Total - imported, "errors": failures})
+}
+
+const maxImportErrors = 20
+
+// saveImport menyimpan semua baris sekaligus dalam satu transaksi. Bila ada yang
+// ditolak database, baris yang benar tetap disimpan satu per satu dan baris yang
+// gagal dilaporkan, seperti import di aplikasi lama.
+func (s *server) saveImport(ctx context.Context, res *importResult, username string) (imported int, failures []string) {
+	err := s.store.insertMany(ctx, res.permits, username)
+	if err == nil {
+		return res.Total, nil
+	}
+	log.Printf("import: simpan sekaligus gagal, dicoba satu per satu: %v", err)
+	for i, p := range res.permits {
+		if _, err := s.store.insertPermit(ctx, p, username); err != nil {
+			log.Printf("import baris %d: %v", res.rows[i], err)
+			if len(failures) < maxImportErrors {
+				failures = append(failures, "Baris "+strconv.Itoa(res.rows[i])+": "+importReason(err))
+			}
+			continue
+		}
+		imported++
+	}
+	return imported, failures
+}
+
+// importReason menjelaskan galat database tanpa membocorkan isi query.
+func importReason(err error) string {
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) {
+		return "ditolak database (" + pgErr.Message + ")"
+	}
+	return "database tidak bisa dihubungi"
 }

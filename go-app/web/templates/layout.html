@@ -23,6 +23,7 @@
     </div>
     <nav aria-label="Menu utama">
       <p class="nav-title">Kerja harian</p>
+      {{template "navlink" dict "url" "/beranda" "key" "beranda" "active" .Active "icon" "home" "label" "Beranda"}}
       {{template "navlink" dict "url" "/" "key" "input" "active" .Active "icon" "plus" "label" "Input pendaftaran"}}
       {{template "navlink" dict "url" "/data" "key" "data" "active" .Active "icon" "table" "label" "Tabel data"}}
       {{template "navlink" dict "url" "/import" "key" "import" "active" .Active "icon" "upload" "label" "Import Excel"}}
@@ -33,6 +34,7 @@
       {{if .User.IsAdmin}}
       <p class="nav-title">Administrator</p>
       {{template "navlink" dict "url" "/pengguna" "key" "pengguna" "active" .Active "icon" "users" "label" "Pengguna"}}
+      {{template "navlink" dict "url" "/perawatan" "key" "perawatan" "active" .Active "icon" "wrench" "label" "Perawatan data"}}
       {{end}}
     </nav>
     <div class="account">

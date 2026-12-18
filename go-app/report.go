@@ -152,8 +152,25 @@ type bar struct {
 	Count   int
 	Percent int // bagian dari total, untuk teks
 	Width   int // panjang batang terhadap nilai terbesar
-	Active  bool
-	X, Y    int // posisi batang pada grafik tren
+	Slot    int // urutan warna pada grafik donat, mulai dari 1
+	Dash    string
+	Offset  string
+}
+
+// dot adalah satu titik pada grafik garis tren.
+type dot struct {
+	Label     string
+	Count     int
+	X, Y      int
+	Active    bool
+	ShowLabel bool // judul sumbu bawah
+}
+
+type trendChart struct {
+	Dots   []dot
+	Points string // untuk garis, "x,y x,y ..."
+	Title  string
+	Top    int // nilai tertinggi, ditulis di sumbu
 }
 
 type dashboardData struct {
@@ -162,8 +179,97 @@ type dashboardData struct {
 	Risk, Category         []bar
 	Document, Request      []bar
 	Location               []bar
-	Trend                  []bar
+	Trend                  trendChart
 	Years                  []int
+}
+
+// donut menghitung busur lingkaran berkeliling 100 untuk tiap bagian. Jarak
+// kecil di antara busur memisahkan warna yang bersebelahan.
+func donut(bars []bar) []bar {
+	total := 0
+	for _, b := range bars {
+		total += b.Count
+	}
+	if total == 0 {
+		return bars
+	}
+	out := slices.Clone(bars)
+	const gap = 0.8
+	start := 0.0
+	for i := range out {
+		length := float64(out[i].Count) * 100 / float64(total)
+		drawn := max(length-gap, 0.2)
+		out[i].Slot = i%8 + 1
+		out[i].Dash = strconv.FormatFloat(drawn, 'f', 2, 64) + " " + strconv.FormatFloat(100-drawn, 'f', 2, 64)
+		out[i].Offset = strconv.FormatFloat(-(start + gap/2), 'f', 2, 64)
+		start += length
+	}
+	return out
+}
+
+// buildTrend membuat grafik garis. Untuk "semua waktu" yang ditampilkan adalah
+// seluruh bulan yang punya data; selain itu 12 bulan pada tahun terpilih.
+func buildTrend(perMonth map[string]int, p period) trendChart {
+	type month struct {
+		key, label string
+		active     bool
+	}
+	var months []month
+	first, last := p.months()
+	if p.Type == "semua" {
+		if len(perMonth) == 0 {
+			return trendChart{}
+		}
+		keys := make([]string, 0, len(perMonth))
+		for k := range perMonth {
+			keys = append(keys, k)
+		}
+		slices.Sort(keys)
+		from, _ := time.Parse("2006-01", keys[0])
+		to, _ := time.Parse("2006-01", keys[len(keys)-1])
+		for t := to; !t.Before(from) && len(months) < 60; t = t.AddDate(0, -1, 0) {
+			months = append(months, month{t.Format("2006-01"), monthNames[t.Month()-1][:3] + " " + t.Format("06"), true})
+		}
+		slices.Reverse(months)
+	} else {
+		for m := 1; m <= 12; m++ {
+			months = append(months, month{
+				key: pad(p.Year, 4) + "-" + pad(m, 2), label: monthNames[m-1][:3],
+				active: m >= first && m <= last,
+			})
+		}
+	}
+
+	top := 0
+	for _, m := range months {
+		top = max(top, perMonth[m.key])
+	}
+	chart := trendChart{Top: top}
+	if p.Type == "semua" {
+		chart.Title = "Permohonan per bulan, semua waktu"
+	} else {
+		chart.Title = "Permohonan per bulan, " + strconv.Itoa(p.Year)
+	}
+	const left, right, topY, baseY = 24, 576, 24, 170
+	labelEvery := max(1, (len(months)+11)/12)
+	var points []string
+	for i, m := range months {
+		x := (left + right) / 2
+		if len(months) > 1 {
+			x = left + i*(right-left)/(len(months)-1)
+		}
+		y := baseY
+		if top > 0 {
+			y = baseY - perMonth[m.key]*(baseY-topY)/top
+		}
+		chart.Dots = append(chart.Dots, dot{
+			Label: m.label, Count: perMonth[m.key], X: x, Y: y, Active: m.active,
+			ShowLabel: i%labelEvery == 0 || i == len(months)-1 && labelEvery == 1,
+		})
+		points = append(points, strconv.Itoa(x)+","+strconv.Itoa(y))
+	}
+	chart.Points = strings.Join(points, " ")
+	return chart
 }
 
 func distribution(counts map[string]int, limit int) []bar {
@@ -191,7 +297,7 @@ func buildDashboard(records []record, p period) dashboardData {
 	companies, nibs := map[string]bool{}, map[string]bool{}
 	years := map[int]bool{}
 	counts := [5]map[string]int{{}, {}, {}, {}, {}}
-	var trend [12]int
+	perMonth := map[string]int{}
 	var selected []record
 
 	add := func(index int, value string) {
@@ -203,9 +309,7 @@ func buildDashboard(records []record, p period) dashboardData {
 	for _, r := range records {
 		if t, ok := parseDate(r.TanggalPermohonan); ok {
 			years[t.Year()] = true
-			if t.Year() == p.Year {
-				trend[t.Month()-1]++
-			}
+			perMonth[t.Format("2006-01")]++
 		}
 		if !p.includes(r.TanggalPermohonan) {
 			continue
@@ -230,9 +334,9 @@ func buildDashboard(records []record, p period) dashboardData {
 		NIBs:      len(nibs),
 		SLA:       summarizeSLA(selected),
 		Risk:      distribution(counts[0], 0),
-		Category:  distribution(counts[1], 0),
+		Category:  donut(distribution(counts[1], 0)),
 		Document:  distribution(counts[2], 0),
-		Request:   distribution(counts[3], 0),
+		Request:   donut(distribution(counts[3], 0)),
 		Location:  distribution(counts[4], 10),
 	}
 
@@ -241,21 +345,7 @@ func buildDashboard(records []record, p period) dashboardData {
 	}
 	slices.SortFunc(d.Years, func(a, b int) int { return b - a })
 
-	if p.Type != "semua" {
-		largest := max(1, slices.Max(trend[:]))
-		first, last := p.months()
-		for i, n := range trend {
-			height := 0
-			if n > 0 {
-				height = max(2, n*150/largest)
-			}
-			d.Trend = append(d.Trend, bar{
-				Label: monthNames[i][:3], Count: n, Width: height,
-				Active: i+1 >= first && i+1 <= last,
-				X:      i*50 + 13, Y: 170 - height,
-			})
-		}
-	}
+	d.Trend = buildTrend(perMonth, p)
 	return d
 }
 

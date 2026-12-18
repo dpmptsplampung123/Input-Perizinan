@@ -48,7 +48,7 @@ func TestDashboardAndSLA(t *testing.T) {
 	if year.Total != 2 || year.Companies != 1 || year.SLA.Done != 2 || year.SLA.Average != 6 || year.SLA.Median != 6 {
 		t.Fatalf("tahunan: %+v", year)
 	}
-	if !reflect.DeepEqual(year.Years, []int{2026, 2025}) || len(year.Trend) != 12 || year.Trend[3].Count != 1 {
+	if !reflect.DeepEqual(year.Years, []int{2026, 2025}) || len(year.Trend.Dots) != 12 || year.Trend.Dots[3].Count != 1 || year.Trend.Dots[0].Label != "Jan" {
 		t.Fatalf("tren: %+v %v", year.Trend, year.Years)
 	}
 	if got := buildDashboard(records, period{Type: "triwulan", Year: 2026, Quarter: 2}).Total; got != 1 {
@@ -58,8 +58,26 @@ func TestDashboardAndSLA(t *testing.T) {
 		t.Errorf("Januari = %d", got)
 	}
 	all := buildDashboard(records, period{Type: "semua"})
-	if all.Total != 4 || all.SLA.Pending != 2 || all.Trend != nil {
+	if all.Total != 4 || all.SLA.Pending != 2 {
 		t.Errorf("semua: %+v", all)
+	}
+	// Semua waktu: dari Februari 2025 sampai April 2026, bulan kosong ikut tergambar.
+	if n := len(all.Trend.Dots); n != 15 || all.Trend.Dots[0].Label != "Feb 25" || all.Trend.Dots[14].Count != 1 || all.Trend.Top != 1 {
+		t.Errorf("tren semua waktu: %d titik, %+v", len(all.Trend.Dots), all.Trend)
+	}
+}
+
+func TestDonut(t *testing.T) {
+	arcs := donut([]bar{{Label: "A", Count: 3}, {Label: "B", Count: 1}})
+	if arcs[0].Slot != 1 || arcs[1].Slot != 2 {
+		t.Errorf("warna: %+v", arcs)
+	}
+	// 75% dan 25% dari lingkaran berkeliling 100, dikurangi jarak 0,8 di antaranya.
+	if arcs[0].Dash != "74.20 25.80" || arcs[0].Offset != "-0.40" || arcs[1].Dash != "24.20 75.80" || arcs[1].Offset != "-75.40" {
+		t.Errorf("busur: %+v", arcs)
+	}
+	if got := donut(nil); got != nil {
+		t.Errorf("kosong: %v", got)
 	}
 }
 

@@ -1,7 +1,14 @@
 {{template "top" .}}
 <form class="toolbar card" method="get" action="/data" data-live>
-  <label class="search">Cari
-    <span class="with-icon">{{template "icon" "search"}}<input type="search" name="q" value="{{.Filter.Query}}" placeholder="Nama, NIB, atau nomor izin"></span>
+  {{if .Full}}<input type="hidden" name="kolom" value="lengkap">{{end}}
+  <label>Cari nama
+    <span class="with-icon">{{template "icon" "search"}}<input type="search" name="nama" value="{{.Filter.Nama}}" placeholder="Nama pengguna layanan"></span>
+  </label>
+  <label>Cari NIB
+    <input type="search" name="nib" value="{{.Filter.NIB}}" placeholder="Nomor induk berusaha" inputmode="numeric">
+  </label>
+  <label>Nomor izin
+    <input type="search" name="izin" value="{{.Filter.Izin}}" placeholder="Nomor izin">
   </label>
   <label>Sektor
     <select name="sektor">
@@ -17,6 +24,7 @@
       {{range .Categories}}<option{{if eq . $kategori}} selected{{end}}>{{.}}</option>{{end}}
     </select>
   </label>
+  {{if .Filtering}}<a class="button" href="{{.ClearURL}}">Hapus filter</a>{{end}}
   <noscript><button>Terapkan</button></noscript>
 </form>
 
@@ -26,10 +34,35 @@
     <div class="actionbar">
       <span id="selected-count" aria-live="polite">Belum ada yang dipilih</span>
       <button class="danger" id="delete-button" disabled>{{template "icon" "trash"}}Hapus</button>
+      <a class="button" href="{{.ModeURL}}">{{template "icon" "table"}}{{if .Full}}Tampilan ringkas{{else}}Semua kolom dan edit cepat{{end}}</a>
       <a class="button" href="{{.ExportURL}}">{{template "icon" "download"}}Export Excel</a>
     </div>
-    <div class="card table-wrap">
+    {{if .Full}}<p class="muted hint">Klik dua kali sebuah sel (atau tekan Enter saat sel terpilih) untuk mengubahnya. Enter menyimpan, Esc membatalkan.</p>{{end}}
+    <div class="card table-wrap{{if .Full}} full{{end}}"{{if .Full}} id="full-table" data-options="{{.Options}}"{{end}}>
       {{if .Rows}}
+      {{if .Full}}
+      {{$cols := .Columns}}
+      <table>
+        <thead>
+          <tr>
+            <th class="tight"><input type="checkbox" id="select-all" aria-label="Pilih semua di halaman ini"></th>
+            <th>No</th>
+            {{range $cols}}<th>{{.Label}}</th>{{end}}
+          </tr>
+        </thead>
+        <tbody>
+          {{$from := .Pager.From}}
+          {{range $i, $row := .Rows}}
+          <tr data-id="{{$row.ID}}">
+            <td class="tight"><input type="checkbox" name="id" value="{{$row.ID}}" aria-label="Pilih {{$row.Nama}}"></td>
+            <td class="num">{{add $from $i}}</td>
+            {{range $cols}}<td data-col="{{.Key}}"{{if .Kind}} class="editable" tabindex="0" data-kind="{{.Kind}}" data-value="{{call .Value $row}}"{{end}}>{{.Display $row}}</td>
+            {{end}}
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+      {{else}}
       <table>
         <thead>
           <tr>
@@ -53,6 +86,7 @@
           {{end}}
         </tbody>
       </table>
+      {{end}}
       {{else}}
       {{template "empty" "Tidak ada data yang cocok. Ubah kata pencarian atau filternya."}}
       {{end}}
@@ -60,4 +94,5 @@
   </form>
   {{template "pager" .Pager}}
 </div>
+{{if .Full}}<script src="/static/table.js" defer></script>{{end}}
 {{template "bottom" .}}

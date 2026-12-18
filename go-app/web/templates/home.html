@@ -1,0 +1,35 @@
+{{template "top" .}}
+<section class="hero card">
+  <div>
+    <h2>Selamat datang, {{.User.Name}}</h2>
+    <p class="muted">Sistem Informasi Perizinan Dinas Penanaman Modal dan Pelayanan Terpadu Satu Pintu Provinsi Lampung.</p>
+  </div>
+  <a class="button primary" href="/">{{template "icon" "plus"}}Input pendaftaran baru</a>
+</section>
+
+<div class="tiles">
+  <a class="tile" href="/data"><span class="tile-label">{{template "icon" "table"}}Seluruh data</span><strong>{{angka .Stats.Total}}</strong><small>permohonan tercatat</small></a>
+  <div class="tile"><span class="tile-label">{{template "icon" "plus"}}Input hari ini</span><strong>{{angka .Stats.Today}}</strong><small>{{angka .Stats.Mine}} dari kamu</small></div>
+  <a class="tile status-kritis" href="/masa-berlaku?status=kritis"><span class="tile-label">{{template "icon" "status-kritis"}}Izin kritis</span><strong>{{angka .Stats.Critical}}</strong><small>habis dalam 30 hari</small></a>
+  <a class="tile status-habis" href="/masa-berlaku?status=habis"><span class="tile-label">{{template "icon" "status-habis"}}Izin habis</span><strong>{{angka .Stats.Expired}}</strong><small>sudah lewat masa berlaku</small></a>
+</div>
+
+<div class="charts">
+  <section class="card chart">
+    <h2>Fitur utama</h2>
+    <ul class="plain">
+      <li>Input dan pengelolaan data perizinan, dengan saran isian dari data yang sudah ada</li>
+      <li>Data per sektor, dengan pencarian dan filter</li>
+      <li>Pemantauan masa berlaku izin dan SLA penerbitan</li>
+      <li>Import dari Excel format PKL dan export ke Excel</li>
+      <li>Dashboard ringkasan per tahun, triwulan, atau bulan</li>
+    </ul>
+  </section>
+  <section class="card chart">
+    <h2>{{len .Sektor}} sektor yang dilayani</h2>
+    <ul class="plain two">
+      {{range .Sektor}}<li>{{.}}</li>{{end}}
+    </ul>
+  </section>
+</div>
+{{template "bottom" .}}
