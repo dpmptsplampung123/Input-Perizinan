@@ -1,4 +1,17 @@
 {{template "top" .}}
+<form class="toolbar card" method="get" action="/masa-berlaku" data-live>
+  <input type="hidden" name="status" value="{{.Status}}">
+  <label>Sektor
+    <select name="sektor">
+      <option value="">Semua sektor</option>
+      {{$sektor := .Filter.Sektor}}
+      {{range .Sektor}}<option{{if eq . $sektor}} selected{{end}}>{{.}}</option>{{end}}
+    </select>
+  </label>
+  <noscript><button>Terapkan</button></noscript>
+</form>
+
+<div id="results">
 <nav class="tiles" aria-label="Kelompok masa berlaku">
   {{range .Tabs}}
   <a class="tile status-{{.Key}}" href="{{.URL}}"{{if .Active}} aria-current="true"{{end}}>
@@ -12,12 +25,13 @@
 <div class="actionbar">
   <span>{{if .Unknown}}{{angka .Unknown}} data lain belum punya tanggal berlaku yang bisa dibaca.{{end}}</span>
   <a class="button" href="{{.FlipURL}}">{{template "icon" "sort"}}Balik urutan</a>
+  <a class="button" href="{{.ExportURL}}">{{template "icon" "download"}}Unduh daftar ini</a>
 </div>
 
 <div class="card table-wrap">
   {{if .Rows}}
   <table>
-    <thead><tr><th>Pengguna layanan</th><th>Nomor izin</th><th>Izin terbit</th><th>Berlaku hingga</th><th>Sisa waktu</th></tr></thead>
+    <thead><tr><th>Pengguna layanan</th><th>Nomor izin</th><th>Izin terbit</th><th>Berlaku hingga</th><th>Sisa waktu</th><th>Kontak</th><th>Tindakan</th></tr></thead>
     <tbody>
       {{$status := .Status}}
       {{range .Rows}}
@@ -28,6 +42,8 @@
         <td class="num">{{if eq $status "selamanya"}}-{{else}}{{tanggal .MasaBerlaku}}{{end}}</td>
         <td><span class="badge status-{{$status}}">{{template "icon" (print "status-" $status)}}
           {{- if eq $status "selamanya"}}Selama usaha berjalan{{else if eq $status "habis"}}Lewat {{abs .Days}} hari{{else if eq .Days 0}}Habis hari ini{{else}}{{.Days}} hari lagi{{end}}</span></td>
+        <td>{{if .Telepon}}{{.Telepon}}{{else}}-{{end}}{{if .Email}}<small>{{.Email}}</small>{{end}}</td>
+        <td class="row-links"><a class="button small" href="/?perpanjang={{.ID}}">{{template "icon" "renew"}}Perpanjang</a></td>
       </tr>
       {{end}}
     </tbody>
@@ -37,4 +53,5 @@
   {{end}}
 </div>
 {{template "pager" .Pager}}
+</div>
 {{template "bottom" .}}

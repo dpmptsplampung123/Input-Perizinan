@@ -4,13 +4,17 @@ const form = document.getElementById("permit");
 const field = (name) => form.elements.namedItem(name);
 const statusLine = document.getElementById("status");
 const editId = Number(form.dataset.id); // 0 untuk input baru
+const copied = Boolean(form.dataset.copied); // isian awal disalin dari data lain
 const draftKey = "draf:" + form.dataset.user;
 const sektorKey = "sektor:" + form.dataset.user;
+const savedKey = "tersimpan:" + form.dataset.user;
 const documents = JSON.parse(form.dataset.documents);
 const COMPANY_FIELDS = [
   "nama_pengguna_layanan", "nib", "alamat", "pemilik_pengurus", "lokasi_usaha",
   "kbli", "jenis_usaha", "npwp", "telepon", "email",
 ];
+// Yang dipertahankan oleh "Simpan, perusahaan sama".
+const SAME_COMPANY = ["sektor", "kategori_perizinan", ...COMPANY_FIELDS];
 
 // Penyimpanan peramban bisa dimatikan; draf lalu dilewati saja.
 const storage = {
@@ -24,6 +28,7 @@ const storage = {
 const normalize = (text) => text.toLowerCase().replace(/\s+/g, " ").trim();
 let values = {};
 let companies = [];
+let kbliDefaults = {};
 
 async function loadSuggestions() {
   try {
@@ -35,6 +40,7 @@ async function loadSuggestions() {
     for (const [name, list] of Object.entries(data.fields)) {
       values[name] = list.map((value) => ({ value, key: normalize(value) }));
     }
+    kbliDefaults = data.kbli;
     companies = data.companies.map((c) => ({
       data: c,
       nama: normalize(c.nama_pengguna_layanan),
@@ -143,6 +149,8 @@ function choose(index) {
   active.value = option.value;
   if (option.company) fillCompany(option.company, active.name);
   closeList();
+  if (active.name === "kbli") fillFromKbli();
+  if (active.name.startsWith("nomor_")) checkSimilar();
   onChange(active);
 }
 
@@ -189,6 +197,87 @@ document.getElementById("undo-autofill").addEventListener("click", () => {
   saveDraft();
 });
 
+// KBLI yang pernah dipakai biasanya berpasangan dengan jenis usaha dan risiko yang sama.
+function fillFromKbli() {
+  const usual = kbliDefaults[field("kbli").value.trim()];
+  if (!usual) return;
+  let count = 0;
+  for (const name of ["jenis_usaha", "resiko"]) {
+    const input = field(name);
+    if (!usual[name] || input.value.trim()) continue;
+    filled.set(name, input.value);
+    setValue(input, usual[name]);
+    input.classList.add("autofilled");
+    count++;
+  }
+  if (!count) return;
+  autofill.querySelector("span").textContent =
+    `${count} kolom terisi mengikuti KBLI ${field("kbli").value.trim()} pada data sebelumnya. Periksa sebelum menyimpan.`;
+  autofill.hidden = false;
+}
+
+/* ---------- Data serupa ---------- */
+
+const similar = document.getElementById("similar");
+let similarSequence = 0;
+
+async function checkSimilar() {
+  const current = ++similarSequence;
+  const query = new URLSearchParams({
+    id: editId, nomor_izin: field("nomor_izin").value.trim(), nomor_permohonan: field("nomor_permohonan").value.trim(),
+  });
+  if (!query.get("nomor_izin") && !query.get("nomor_permohonan")) { similar.hidden = true; return; }
+  try {
+    const response = await fetch("/api/serupa?" + query);
+    if (!response.ok || current !== similarSequence) return;
+    const found = await response.json();
+    if (current !== similarSequence) return;
+    similar.hidden = !found.length;
+    const parts = found.flatMap((item, i) => {
+      const link = document.createElement("a");
+      link.href = "/data/" + item.id;
+      link.target = "_blank";
+      link.textContent = `${item.nama || "(tanpa nama)"} (ID ${item.id})`;
+      return [i ? ", " : "", link, `, ${item.alasan} sama`];
+    });
+    similar.querySelector("span").replaceChildren("Sudah ada data serupa: ", ...parts, ". Pastikan ini bukan input ganda.");
+  } catch { /* peringatan ini tidak wajib; form tetap bisa disimpan */ }
+}
+
+/* ---------- Masa berlaku cepat ---------- */
+
+let validityYears = 0; // pilihan "n tahun" yang sedang dipakai
+
+function markValidity(years) {
+  validityYears = years;
+  for (const button of form.querySelectorAll("[data-years]")) {
+    button.setAttribute("aria-pressed", String(Number(button.dataset.years) === years));
+  }
+}
+
+function applyValidity() {
+  const start = field("tanggal_izin").value;
+  if (!validityYears || !/^\d{4}-\d{2}-\d{2}$/.test(start)) return;
+  field("masa_berlaku").value = Fields.addYears(start, validityYears);
+}
+
+for (const button of form.querySelectorAll("[data-years]")) {
+  button.addEventListener("click", () => {
+    const years = Number(button.dataset.years);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(field("tanggal_izin").value)) {
+      markValidity(years);
+      field("tanggal_izin").focus();
+      return setStatus(`Isi tanggal izin, nanti masa berlaku dihitung ${years} tahun dari situ.`);
+    }
+    lifetime.checked = false;
+    applyLifetime();
+    markValidity(years);
+    applyValidity();
+    saveDraft();
+    updateProgress();
+  });
+}
+
 /* ---------- Petunjuk, pilihan bertingkat, dan draf ---------- */
 
 function updateHints() {
@@ -231,8 +320,9 @@ function collect() {
   return data;
 }
 
+// Isian salinan tidak menimpa draf yang belum selesai.
 function saveDraft() {
-  if (!editId) storage.set(draftKey, JSON.stringify(collect()));
+  if (!editId && !copied) storage.set(draftKey, JSON.stringify(collect()));
 }
 
 // Nilai lama di luar daftar pilihan atau bukan tanggal baku tetap ditampilkan,
@@ -242,16 +332,15 @@ function setValue(input, value) {
     input.append(new Option(value));
     input.disabled = false;
   }
-  if (input.type === "date" && value && !/^\d{4}-\d{2}-\d{2}$/.test(value)) input.type = "text";
   input.value = value;
 }
 
 function restore() {
   let values = {};
   try {
-    values = JSON.parse(editId ? form.dataset.record : storage.get(draftKey)) || {};
+    values = JSON.parse(editId || copied ? form.dataset.record : storage.get(draftKey)) || {};
   } catch { /* draf rusak */ }
-  setValue(field("sektor"), values.sektor || (editId ? "" : storage.get(sektorKey) || ""));
+  setValue(field("sektor"), values.sektor || (editId || copied ? "" : storage.get(sektorKey) || ""));
   setValue(field("kategori_perizinan"), values.kategori_perizinan || "");
   updateDocuments();
   for (const [name, value] of Object.entries(values)) {
@@ -261,22 +350,45 @@ function restore() {
   lifetime.checked = field("masa_berlaku").value === field("masa_berlaku").dataset.lifetime;
   applyLifetime();
   updateHints();
+  updateProgress();
+}
+
+// Jumlah isian terisi di tiap bagian, supaya terlihat apa yang masih tersisa.
+function updateProgress() {
+  for (const section of form.querySelectorAll("fieldset")) {
+    const inputs = [...section.querySelectorAll("[name]")];
+    let badge = section.querySelector("legend small");
+    if (!badge) {
+      badge = document.createElement("small");
+      section.querySelector("legend").append(" ", badge);
+    }
+    const done = inputs.filter((input) => input.value.trim()).length;
+    badge.textContent = `${done} dari ${inputs.length} terisi`;
+    badge.classList.toggle("done", done === inputs.length);
+  }
 }
 
 function onChange(input) {
   if (input.name === "kategori_perizinan") updateDocuments();
   if (input.name === "sektor") storage.set(sektorKey, input.value);
   if (input.name === "rencana_investasi") formatRupiah(input);
-  if (input === lifetime) applyLifetime();
+  if (input === lifetime) {
+    markValidity(0);
+    applyLifetime();
+  }
+  if (input.name === "tanggal_izin") applyValidity();
+  if (input.name === "masa_berlaku") markValidity(0);
   updateHints();
   saveDraft();
+  updateProgress();
 }
 
 /* ---------- Keyboard ---------- */
 
 function focusNext(current) {
   const order = [...form.querySelectorAll("input, select, textarea, #save")]
-    .filter((element) => !element.disabled && !element.readOnly && element.type !== "checkbox");
+    .filter((element) => element.offsetParent && element.tabIndex >= 0
+      && !element.disabled && !element.readOnly && element.type !== "checkbox");
   order[order.indexOf(current) + 1]?.focus();
 }
 
@@ -286,7 +398,8 @@ form.addEventListener("keydown", (event) => {
 
   if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
     event.preventDefault();
-    form.requestSubmit();
+    if (event.shiftKey && saveAgain) saveAgain.click();
+    else form.requestSubmit();
   } else if (open && event.key === "ArrowDown") {
     event.preventDefault();
     highlight(selected + 1);
@@ -306,6 +419,17 @@ form.addEventListener("keydown", (event) => {
     focusNext(event.target);
   }
 });
+
+// Ctrl+S menyimpan dari mana saja di halaman ini, bukan menyimpan halaman webnya.
+document.addEventListener("keydown", (event) => {
+  if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== "s") return;
+  event.preventDefault();
+  document.activeElement?.blur?.(); // terapkan dulu isian yang sedang diketik
+  form.requestSubmit();
+});
+
+for (const name of ["nomor_izin", "nomor_permohonan"]) field(name).addEventListener("change", checkSimilar);
+field("kbli").addEventListener("change", () => { fillFromKbli(); saveDraft(); updateProgress(); });
 
 for (const input of form.querySelectorAll("[data-suggest]")) {
   input.setAttribute("role", "combobox");
@@ -329,15 +453,21 @@ function setStatus(message, kind = "") {
   statusLine.className = kind;
 }
 
-function resetForm() {
-  const sektor = field("sektor").value;
+// keep adalah nama kolom yang isinya dipertahankan untuk input berikutnya.
+function resetForm(keep = ["sektor"]) {
+  const kept = keep.map((name) => [name, field(name).value]);
   form.reset();
-  field("sektor").value = sektor;
+  for (const [name, value] of kept) setValue(field(name), value);
   forgetAutofill();
   updateDocuments();
+  markValidity(0);
   applyLifetime();
   updateHints();
+  similarSequence++;
+  similar.hidden = true;
   storage.remove(draftKey);
+  if (keep.length > 1) saveDraft();
+  updateProgress();
 }
 
 document.getElementById("clear")?.addEventListener("click", () => {
@@ -360,9 +490,18 @@ form.addEventListener("input", (event) => {
 });
 
 let saving = false;
+let keepCompany = false;
+const saveAgain = document.getElementById("save-again");
+saveAgain?.addEventListener("click", () => {
+  document.activeElement?.blur?.();
+  keepCompany = true;
+  form.requestSubmit();
+});
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
+  const again = keepCompany;
+  keepCompany = false;
   if (saving) return;
   closeList();
 
@@ -374,11 +513,18 @@ form.addEventListener("submit", async (event) => {
     return setStatus("Sektor, kategori, dan nama pengguna layanan wajib diisi.", "error");
   }
 
+  const unread = Fields.problem(form);
+  if (unread) {
+    unread.focus();
+    return setStatus("Ada tanggal yang belum terbaca. Contoh: 17082026 atau 17/08/2026.", "error");
+  }
+
   saving = true;
-  document.getElementById("save").disabled = true;
+  const buttons = [document.getElementById("save"), saveAgain].filter(Boolean);
+  for (const button of buttons) button.disabled = true;
   setStatus("Menyimpan…");
   try {
-    const response = await fetch(editId ? `/api/perizinan/${editId}` : "/api/perizinan", {
+    const response = await fetch(editId ? `/api/perizinan/${editId}?versi=${encodeURIComponent(form.dataset.version)}` : "/api/perizinan", {
       method: editId ? "PUT" : "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(collect()),
@@ -387,23 +533,42 @@ form.addEventListener("submit", async (event) => {
     if (!response.ok) throw new Error(body.error || "Data belum tersimpan.");
 
     if (editId) {
+      leaving = true;
       const target = new URL(back, location.origin);
       target.searchParams.set("pesan", "tersimpan");
       return location.assign(target);
     }
     const name = field("nama_pengguna_layanan").value;
-    resetForm();
-    setStatus(`Tersimpan: ${name} (ID ${body.id}).`, "success");
+    if (copied && !again) {
+      // Kembali ke form biasa, supaya draf yang tadi tertunda muncul lagi.
+      storage.set(savedKey, `Tersimpan: ${name} (ID ${body.id}).`);
+      return location.assign("/");
+    }
+    resetForm(again ? SAME_COMPANY : undefined);
+    setStatus(`Tersimpan: ${name} (ID ${body.id}).${again ? " Lanjut izin berikutnya untuk perusahaan yang sama." : ""}`, "ok");
     window.scrollTo({ top: 0, behavior: "smooth" });
-    field("nama_pengguna_layanan").focus({ preventScroll: true });
+    field(again ? "jenis_dokumen" : "nama_pengguna_layanan").focus({ preventScroll: true });
     loadSuggestions();
   } catch (error) {
     setStatus(`${error.message} Isian kamu masih ada.`, "error");
   } finally {
     saving = false;
-    document.getElementById("save").disabled = false;
+    for (const button of buttons) button.disabled = false;
   }
 });
 
 restore();
 loadSuggestions();
+
+const saved = !editId && !copied && storage.get(savedKey);
+if (saved) {
+  setStatus(saved, "ok");
+  storage.remove(savedKey);
+}
+
+// Mode edit tidak punya draf, jadi perubahan yang belum disimpan diingatkan.
+let leaving = false;
+const original = JSON.stringify(collect());
+addEventListener("beforeunload", (event) => {
+  if (editId && !leaving && JSON.stringify(collect()) !== original) event.preventDefault();
+});

@@ -85,6 +85,8 @@ func optionalOneOf(value string, allowed []string) bool {
 func (p *permit) normalize(sektor []string, old *permit) string {
 	p.Nama = strings.TrimSpace(p.Nama)
 	p.RencanaInvestasi = digitsOnly(p.RencanaInvestasi)
+	p.TanggalPermohonan, p.TanggalIzin, p.MasaBerlaku =
+		lenientDate(p.TanggalPermohonan), lenientDate(p.TanggalIzin), lenientDate(p.MasaBerlaku)
 	if old == nil {
 		old = &permit{}
 	}
@@ -115,13 +117,17 @@ type formView struct {
 	Page
 	ID            int // 0 untuk input baru
 	Record        string
+	Version       string // penanda isi saat form edit dibuka
+	Copied        string // keterangan bila isian disalin dari data lain
 	Audit         string
+	Events        []event
 	Sektor        []string
 	RiskLevels    []string
 	RequestTypes  []string
 	Categories    []string
 	Documents     string
 	LifetimeLabel string
+	Validity      []int // pilihan cepat masa berlaku, dalam tahun
 }
 
 func (s *server) formView(r *http.Request, title, active string) formView {
@@ -134,11 +140,17 @@ func (s *server) formView(r *http.Request, title, active string) formView {
 		Categories:    categories,
 		Documents:     string(docs),
 		LifetimeLabel: lifetimeLabel,
+		Validity:      []int{1, 2, 3, 5, 10},
 	}
 }
 
 func (s *server) inputPage(w http.ResponseWriter, r *http.Request) {
-	s.render(w, http.StatusOK, "form.html", s.formView(r, "Input pendaftaran", "input"))
+	view := s.formView(r, "Input pendaftaran", "input")
+	if err := s.prefill(r, &view); err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	s.render(w, http.StatusOK, "form.html", view)
 }
 
 func pathID(r *http.Request) (int, bool) {
@@ -165,7 +177,12 @@ func (s *server) editPage(w http.ResponseWriter, r *http.Request) {
 	view.ID = rec.ID
 	body, _ := json.Marshal(rec.permit)
 	view.Record = string(body)
+	view.Version = rec.version()
 	view.Audit = auditLine(rec)
+	if view.Events, err = s.store.events(r.Context(), id, 50, 0); err != nil {
+		s.fail(w, r, err)
+		return
+	}
 	s.render(w, http.StatusOK, "form.html", view)
 }
 
@@ -252,9 +269,16 @@ func (s *server) updatePermit(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": message})
 			return
 		}
-		err = s.store.updatePermit(r.Context(), id, p, currentUser(r).Username)
+		err = s.store.updatePermit(r.Context(), id, p, currentUser(r).Username, r.URL.Query().Get("versi"))
 	}
 	switch {
+	case errors.Is(err, errChanged):
+		by := old.UpdatedBy
+		if by == "" {
+			by = "orang lain"
+		}
+		writeJSON(w, http.StatusConflict, map[string]string{
+			"error": "Data ini baru saja diubah oleh " + by + ", jadi belum disimpan supaya tidak saling menimpa. Buka ulang datanya di tab baru untuk membandingkan."})
 	case errors.Is(err, pgx.ErrNoRows):
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "Data ini sudah dihapus."})
 	case err != nil:
@@ -307,7 +331,11 @@ func (s *server) patchPermit(w http.ResponseWriter, r *http.Request) {
 	}
 
 	user := currentUser(r).Username
-	if err := s.store.updatePermit(r.Context(), id, updated, user); err != nil {
+	if err := s.store.updatePermit(r.Context(), id, updated, user, old.version()); err != nil {
+		if errors.Is(err, errChanged) {
+			writeJSON(w, http.StatusConflict, map[string]string{"error": "Data ini sedang disimpan orang lain. Coba sekali lagi."})
+			return
+		}
 		if errors.Is(err, pgx.ErrNoRows) {
 			writeJSON(w, http.StatusNotFound, map[string]string{"error": "Data ini sudah dihapus."})
 			return

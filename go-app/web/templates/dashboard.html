@@ -72,6 +72,9 @@
 </form>
 
 <div id="results">
+  <div class="actionbar">
+    <a class="button" href="{{.ReportURL}}">{{template "icon" "download"}}Unduh laporan Excel periode ini</a>
+  </div>
   <div class="tiles">
     <div class="tile"><span class="tile-label">Permohonan</span><strong>{{angka .Data.Total}}</strong><small>pada periode ini</small></div>
     <div class="tile"><span class="tile-label">Pelaku usaha</span><strong>{{angka .Data.Companies}}</strong><small>nama unik</small></div>

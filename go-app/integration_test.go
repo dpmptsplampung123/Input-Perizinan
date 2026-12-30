@@ -37,6 +37,10 @@ func TestEndToEnd(t *testing.T) {
 	}
 	defer st.pool.Close()
 
+	if err := st.ensureSchema(ctx); err != nil {
+		t.Fatal(err)
+	}
+
 	stamp := strconv.FormatInt(time.Now().UnixNano(), 36)
 	company := "PT Uji Otomatis " + stamp
 	admin, password := "uji_"+stamp, "kata-"+stamp

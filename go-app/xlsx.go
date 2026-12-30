@@ -11,6 +11,7 @@ import (
 	"io"
 	"math"
 	"path"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -280,15 +281,11 @@ var xlsxParts = map[string]string{
 		`<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>` +
 		`<Default Extension="xml" ContentType="application/xml"/>` +
 		`<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>` +
-		`<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>` +
+		`<!--sheets-->` +
 		`<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>` +
 		`</Types>`,
 	"_rels/.rels": `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
 		`<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>` +
-		`</Relationships>`,
-	"xl/_rels/workbook.xml.rels": `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
-		`<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>` +
-		`<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>` +
 		`</Relationships>`,
 	// Gaya 0 biasa, gaya 1 tebal.
 	"xl/styles.xml": `<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">` +
@@ -316,36 +313,89 @@ func escapeXML(value string) string {
 	return b.String()
 }
 
-// writeXLSX membuat satu sheet. Teks ditulis sebagai string, jadi isi seperti
-// "=1+1" tidak pernah dijalankan sebagai rumus. headerRow ditebalkan (1 = baris pertama).
-func writeXLSX(sheet string, rows [][]string, headerRow int) ([]byte, error) {
+type sheetData struct {
+	Name      string
+	Rows      [][]string
+	HeaderRow int   // baris 1 sampai ini ditebalkan
+	Widths    []int // lebar kolom; kolom selebihnya memakai lebar terakhir
+	Numbers   bool  // isi berupa angka ditulis sebagai angka, bukan teks
+}
+
+var (
+	exportWidths = []int{7, 7, 24}
+	plainNumber  = regexp.MustCompile(`^-?(0|[1-9]\d{0,14})(\.\d+)?$`)
+)
+
+func writeXLSX(name string, rows [][]string, headerRow int) ([]byte, error) {
+	return writeWorkbook([]sheetData{{Name: name, Rows: rows, HeaderRow: headerRow, Widths: exportWidths}})
+}
+
+func (s sheetData) xml() string {
 	var data strings.Builder
 	data.WriteString(`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">`)
-	data.WriteString(`<cols><col min="1" max="2" width="7" customWidth="1"/><col min="3" max="40" width="24" customWidth="1"/></cols><sheetData>`)
-	for i, row := range rows {
+	if s.HeaderRow > 0 {
+		// Baris judul tetap terlihat saat digulir.
+		fmt.Fprintf(&data, `<sheetViews><sheetView workbookViewId="0"><pane ySplit="%d" topLeftCell="A%d" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`,
+			s.HeaderRow, s.HeaderRow+1)
+	}
+	if len(s.Widths) > 0 {
+		data.WriteString(`<cols>`)
+		for i, width := range s.Widths {
+			last := i + 1
+			if i == len(s.Widths)-1 {
+				last = 40
+			}
+			fmt.Fprintf(&data, `<col min="%d" max="%d" width="%d" customWidth="1"/>`, i+1, last, width)
+		}
+		data.WriteString(`</cols>`)
+	}
+	data.WriteString(`<sheetData>`)
+	for i, row := range s.Rows {
 		fmt.Fprintf(&data, `<row r="%d">`, i+1)
 		style := 0
-		if i < headerRow {
+		if i < s.HeaderRow {
 			style = 1
 		}
 		for j, value := range row {
+			if s.Numbers && plainNumber.MatchString(value) {
+				fmt.Fprintf(&data, `<c r="%s%d" s="%d"><v>%s</v></c>`, columnName(j), i+1, style, value)
+				continue
+			}
 			fmt.Fprintf(&data, `<c r="%s%d" s="%d" t="inlineStr"><is><t xml:space="preserve">%s</t></is></c>`,
 				columnName(j), i+1, style, escapeXML(value))
 		}
 		data.WriteString(`</row>`)
 	}
 	data.WriteString(`</sheetData></worksheet>`)
+	return data.String()
+}
 
-	book := `<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ` +
-		`xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">` +
-		`<sheets><sheet name="` + escapeXML(sheet) + `" sheetId="1" r:id="rId1"/></sheets></workbook>`
+// writeWorkbook membuat berkas Excel. Teks ditulis sebagai string, jadi isi seperti
+// "=1+1" tidak pernah dijalankan sebagai rumus.
+func writeWorkbook(sheets []sheetData) ([]byte, error) {
+	const relations = `http://schemas.openxmlformats.org/officeDocument/2006/relationships`
+	var list, links, types strings.Builder
+	parts := map[string]string{}
+	for i, sheet := range sheets {
+		n := i + 1
+		fmt.Fprintf(&list, `<sheet name="%s" sheetId="%d" r:id="rId%d"/>`, escapeXML(sheet.Name), n, n)
+		fmt.Fprintf(&links, `<Relationship Id="rId%d" Type="%s/worksheet" Target="worksheets/sheet%d.xml"/>`, n, relations, n)
+		fmt.Fprintf(&types, `<Override PartName="/xl/worksheets/sheet%d.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`, n)
+		parts[fmt.Sprintf("xl/worksheets/sheet%d.xml", n)] = sheet.xml()
+	}
+	fmt.Fprintf(&links, `<Relationship Id="rId%d" Type="%s/styles" Target="styles.xml"/>`, len(sheets)+1, relations)
+	parts["xl/workbook.xml"] = `<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="` + relations + `">` +
+		`<sheets>` + list.String() + `</sheets></workbook>`
+	parts["xl/_rels/workbook.xml.rels"] = `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` + links.String() + `</Relationships>`
+	parts["[Content_Types].xml"] = strings.Replace(xlsxParts["[Content_Types].xml"], "<!--sheets-->", types.String(), 1)
+	for name, body := range xlsxParts {
+		if _, set := parts[name]; !set {
+			parts[name] = body
+		}
+	}
 
 	var buf bytes.Buffer
 	zw := zip.NewWriter(&buf)
-	parts := map[string]string{"xl/workbook.xml": book, "xl/worksheets/sheet1.xml": data.String()}
-	for name, body := range xlsxParts {
-		parts[name] = body
-	}
 	for name, body := range parts {
 		f, err := zw.Create(name)
 		if err != nil {

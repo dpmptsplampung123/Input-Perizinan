@@ -1,0 +1,28 @@
+{{define "changes"}}
+<ul class="changes">
+  {{range .}}<li><strong>{{.Label}}</strong> <del>{{.Before}}</del> <span aria-hidden="true">→</span><span class="sr-only"> menjadi </span> <ins>{{.After}}</ins></li>{{end}}
+</ul>
+{{end}}
+{{template "top" .}}
+<p class="muted">Perubahan, penghapusan, dan pengembalian data lewat aplikasi ini. Perubahan dari aplikasi Streamlit lama tidak ikut tercatat.</p>
+<div class="card table-wrap">
+  {{if .Events}}
+  <table>
+    <thead><tr><th>Waktu</th><th>Petugas</th><th>Data</th><th>Tindakan</th></tr></thead>
+    <tbody>
+      {{range .Events}}
+      <tr>
+        <td class="num">{{waktu .Pada}}</td>
+        <td>{{.Oleh}}</td>
+        <td class="primary-cell">{{if .Exists}}<a href="/data/{{.PermitID}}">{{if .Nama}}{{.Nama}}{{else}}(tanpa nama){{end}}</a>{{else}}<strong>{{if .Nama}}{{.Nama}}{{else}}(sudah dihapus permanen){{end}}</strong>{{end}}<small>ID {{.PermitID}}</small></td>
+        <td>{{.Verb}}{{if .Changes}}{{template "changes" .Changes}}{{end}}</td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+  {{else}}
+  {{template "empty" "Belum ada perubahan yang tercatat."}}
+  {{end}}
+</div>
+{{template "pager" .Pager}}
+{{template "bottom" .}}

@@ -1,15 +1,16 @@
 {{define "head"}}<!doctype html>
-<html lang="id">
+<html lang="id" data-icons="{{asset "icons.svg"}}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{.}} · Perizinan DPMPTSP</title>
-  <link rel="stylesheet" href="/static/app.css">
-  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
-  <script src="/static/common.js" defer></script>
+  <link rel="stylesheet" href="{{asset "app.css"}}">
+  <link rel="icon" href="{{asset "icon.svg"}}" type="image/svg+xml">
+  <script src="{{asset "fields.js"}}" defer></script>
+  <script src="{{asset "common.js"}}" defer></script>
 </head>{{end}}
 
-{{define "icon"}}<svg class="icon" aria-hidden="true" focusable="false"><use href="/static/icons.svg#{{.}}"/></svg>{{end}}
+{{define "icon"}}<svg class="icon" aria-hidden="true" focusable="false"><use href="{{asset "icons.svg"}}#{{.}}"/></svg>{{end}}
 
 {{define "navlink"}}<a href="{{.url}}"{{if eq .key .active}} aria-current="page"{{end}}>{{template "icon" .icon}}<span>{{.label}}</span></a>{{end}}
 
@@ -27,6 +28,7 @@
       {{template "navlink" dict "url" "/" "key" "input" "active" .Active "icon" "plus" "label" "Input pendaftaran"}}
       {{template "navlink" dict "url" "/data" "key" "data" "active" .Active "icon" "table" "label" "Tabel data"}}
       {{template "navlink" dict "url" "/import" "key" "import" "active" .Active "icon" "upload" "label" "Import Excel"}}
+      {{template "navlink" dict "url" "/sampah" "key" "sampah" "active" .Active "icon" "trash" "label" "Sampah"}}
       <p class="nav-title">Pemantauan</p>
       {{template "navlink" dict "url" "/dashboard" "key" "dashboard" "active" .Active "icon" "chart" "label" "Dashboard"}}
       {{template "navlink" dict "url" "/masa-berlaku" "key" "masa" "active" .Active "icon" "calendar" "label" "Masa berlaku"}}
@@ -34,11 +36,12 @@
       {{if .User.IsAdmin}}
       <p class="nav-title">Administrator</p>
       {{template "navlink" dict "url" "/pengguna" "key" "pengguna" "active" .Active "icon" "users" "label" "Pengguna"}}
+      {{template "navlink" dict "url" "/riwayat" "key" "riwayat" "active" .Active "icon" "history" "label" "Riwayat perubahan"}}
       {{template "navlink" dict "url" "/perawatan" "key" "perawatan" "active" .Active "icon" "wrench" "label" "Perawatan data"}}
       {{end}}
     </nav>
     <div class="account">
-      <span class="account-name"><strong>{{.User.Name}}</strong><small>{{if .User.IsAdmin}}Administrator{{else}}Petugas{{end}} · {{.User.Username}}</small></span>
+      <a class="account-name" href="/akun" title="Akun saya dan ganti password"{{if eq .Active "akun"}} aria-current="page"{{end}}><strong>{{.User.Name}}</strong><small>{{if .User.IsAdmin}}Administrator{{else}}Petugas{{end}} · {{.User.Username}}</small></a>
       <form method="post" action="/logout" id="logout" data-user="{{.User.Username}}">
         <button class="ghost" aria-label="Keluar" title="Keluar">{{template "icon" "logout"}}</button>
       </form>
@@ -48,6 +51,12 @@
     <header class="pagehead">
       <button type="button" class="ghost menu-button" id="menu-button" aria-controls="sidebar" aria-expanded="false" aria-label="Buka menu">{{template "icon" "menu"}}</button>
       <h1>{{.Title}}</h1>
+      {{if ne .Active "data"}}
+      <form class="quick-search" method="get" action="/data" role="search">
+        <span class="with-icon">{{template "icon" "search"}}<input type="search" name="cari" id="quick-search" placeholder="Cari nama, NIB, atau nomor izin" aria-label="Cari data perizinan"></span>
+        <kbd>Ctrl K</kbd>
+      </form>
+      {{end}}
     </header>
     <main id="main">
       {{if .Flash}}<p class="alert success" role="status">{{template "icon" "check"}}{{.Flash}}</p>{{end}}

@@ -47,7 +47,8 @@ function buildEditor(cell) {
     input.type = "text";
     if (kind === "number") input.inputMode = "numeric";
     if (kind === "masa") {
-      input.placeholder = "2027-12-31 atau 31/12/2027";
+      input.dataset.date = "bebas";
+      input.dataset.lifetime = options().lifetime;
       input.setAttribute("list", "lifetime-list");
       ensureLifetimeList();
     }
@@ -76,28 +77,37 @@ function open(cell) {
   cell.replaceChildren(editor);
   cell.classList.add("editing");
   editing = { cell, editor };
+  Fields.enhance(cell);
   editor.focus();
+  if (editor.tagName === "SELECT") Fields.open(editor);
   if (editor.select && editor.tagName === "INPUT" && editor.type === "text") editor.select();
 }
 
-function close(cell, text) {
+function close(cell, text, stay = true) {
   cell.classList.remove("editing");
   cell.textContent = text;
   editing = null;
-  cell.focus();
+  if (stay) cell.focus(); // jangan merebut fokus kalau petugas sudah mengeklik tempat lain
 }
 
 async function commit() {
   if (!editing) return;
   const { cell, editor } = editing;
+  // Dicatat sebelum isian dilepas: setelah Enter, sel tetap terpilih untuk lanjut dengan keyboard.
+  const stay = cell.contains(document.activeElement);
+  if (Fields.problem(cell)) {
+    announce("Tanggal tidak dikenali, jadi tidak disimpan. Contoh: 17082026 atau 17/08/2026.");
+    return close(cell, cell.dataset.shown, stay);
+  }
   const before = cell.dataset.value;
   const after = editor.value.trim();
-  if (after === before) return close(cell, cell.dataset.shown);
+  if (after === before) return close(cell, cell.dataset.shown, stay);
 
   editing = null;
   cell.classList.remove("editing");
   cell.classList.add("saving");
   cell.textContent = cell.dataset.shown;
+  if (stay) cell.focus();
   try {
     const response = await fetch("/api/perizinan/" + cell.closest("tr").dataset.id, {
       method: "PATCH",
@@ -145,7 +155,7 @@ document.addEventListener("dblclick", (event) => {
 
 document.addEventListener("keydown", (event) => {
   if (editing) {
-    if (event.key === "Enter" && editing.editor.tagName !== "SELECT") { event.preventDefault(); commit(); }
+    if (event.key === "Enter" && editing.cell.contains(event.target)) { event.preventDefault(); commit(); }
     if (event.key === "Escape") { event.stopPropagation(); close(editing.cell, editing.cell.dataset.shown); }
     return;
   }
@@ -154,7 +164,9 @@ document.addEventListener("keydown", (event) => {
 });
 
 document.addEventListener("focusout", (event) => {
-  if (editing && event.target === editing.editor) setTimeout(commit, 0);
+  // Pindah ke tombol kalender atau ke jendela lain belum berarti selesai mengisi.
+  if (!editing?.cell.contains(event.target)) return;
+  setTimeout(() => { if (editing && !editing.cell.contains(document.activeElement)) commit(); }, 0);
 });
 document.addEventListener("change", (event) => {
   if (editing && event.target === editing.editor && event.target.tagName === "SELECT") commit();

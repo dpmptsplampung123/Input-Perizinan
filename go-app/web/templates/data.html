@@ -1,8 +1,11 @@
 {{template "top" .}}
-<form class="toolbar card" method="get" action="/data" data-live>
+<form class="toolbar card many" method="get" action="/data" data-live>
   {{if .Full}}<input type="hidden" name="kolom" value="lengkap">{{end}}
+  <label class="search">Cari apa saja
+    <span class="with-icon">{{template "icon" "search"}}<input type="search" name="cari" id="quick-search" value="{{.Filter.Cari}}" placeholder="Nama, NIB, nomor, pemilik, atau alamat"></span>
+  </label>
   <label>Cari nama
-    <span class="with-icon">{{template "icon" "search"}}<input type="search" name="nama" value="{{.Filter.Nama}}" placeholder="Nama pengguna layanan"></span>
+    <input type="search" name="nama" value="{{.Filter.Nama}}" placeholder="Nama pengguna layanan">
   </label>
   <label>Cari NIB
     <input type="search" name="nib" value="{{.Filter.NIB}}" placeholder="Nomor induk berusaha" inputmode="numeric">
@@ -24,16 +27,22 @@
       {{range .Categories}}<option{{if eq . $kategori}} selected{{end}}>{{.}}</option>{{end}}
     </select>
   </label>
-  {{if .Filtering}}<a class="button" href="{{.ClearURL}}">Hapus filter</a>{{end}}
+  <label>Urutan
+    <select name="urut">
+      {{$urut := .Filter.Urut}}
+      {{range .Orders}}<option value="{{.Key}}"{{if eq .Key $urut}} selected{{end}}>{{.Label}}</option>{{end}}
+    </select>
+  </label>
+  <a class="button" href="{{.ClearURL}}" data-clear{{if not .Filtering}} hidden{{end}}>Hapus filter</a>
   <noscript><button>Terapkan</button></noscript>
 </form>
 
 <div id="results">
-  <form method="post" action="/data/hapus" data-confirm="Hapus {n} data terpilih? Data yang dihapus tidak bisa dikembalikan.">
+  <form method="post" action="/data/hapus" data-confirm="Pindahkan {n} data terpilih ke Sampah?">
     <input type="hidden" name="kembali" value="{{.Here}}">
     <div class="actionbar">
       <span id="selected-count" aria-live="polite">Belum ada yang dipilih</span>
-      <button class="danger" id="delete-button" disabled>{{template "icon" "trash"}}Hapus</button>
+      <button class="danger" data-needs-selection disabled>{{template "icon" "trash"}}Hapus</button>
       <a class="button" href="{{.ModeURL}}">{{template "icon" "table"}}{{if .Full}}Tampilan ringkas{{else}}Semua kolom dan edit cepat{{end}}</a>
       <a class="button" href="{{.ExportURL}}">{{template "icon" "download"}}Export Excel</a>
     </div>
@@ -55,7 +64,7 @@
           {{range $i, $row := .Rows}}
           <tr data-id="{{$row.ID}}">
             <td class="tight"><input type="checkbox" name="id" value="{{$row.ID}}" aria-label="Pilih {{$row.Nama}}"></td>
-            <td class="num">{{add $from $i}}</td>
+            <td class="num"><a href="/data/{{$row.ID}}" title="Buka form lengkap">{{add $from $i}}</a></td>
             {{range $cols}}<td data-col="{{.Key}}"{{if .Kind}} class="editable" tabindex="0" data-kind="{{.Kind}}" data-value="{{call .Value $row}}"{{end}}>{{.Display $row}}</td>
             {{end}}
           </tr>
@@ -68,7 +77,7 @@
           <tr>
             <th class="tight"><input type="checkbox" id="select-all" aria-label="Pilih semua di halaman ini"></th>
             <th>Pengguna layanan</th><th>Sektor dan kategori</th><th>Nomor izin</th>
-            <th>Permohonan</th><th>Izin terbit</th><th>Berlaku hingga</th><th>Petugas</th>
+            <th>Permohonan</th><th>Izin terbit</th><th>Berlaku hingga</th><th>Petugas</th><th>Input ulang</th>
           </tr>
         </thead>
         <tbody>
@@ -82,6 +91,10 @@
             <td class="num">{{tanggal .TanggalIzin}}</td>
             <td class="num">{{if eq .MasaBerlaku "Selama Pelaku Usaha Menjalankan Kegiatan Usaha"}}<span class="badge info">Selamanya</span>{{else}}{{tanggal .MasaBerlaku}}{{end}}</td>
             <td>{{.CreatedBy}}</td>
+            <td class="row-links">
+              <a class="button small" href="/?salin={{.ID}}" title="Buat input baru dengan isian yang sama">{{template "icon" "copy"}}Salin</a>
+              <a class="button small" href="/?perpanjang={{.ID}}" title="Buat permohonan perpanjangan dari izin ini">{{template "icon" "renew"}}Perpanjang</a>
+            </td>
           </tr>
           {{end}}
         </tbody>
@@ -94,5 +107,5 @@
   </form>
   {{template "pager" .Pager}}
 </div>
-{{if .Full}}<script src="/static/table.js" defer></script>{{end}}
+{{if .Full}}<script src="{{asset "table.js"}}" defer></script>{{end}}
 {{template "bottom" .}}

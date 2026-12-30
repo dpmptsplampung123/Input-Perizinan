@@ -30,7 +30,9 @@ type Page struct {
 
 // Pesan diambil dari daftar tetap, bukan dari isi alamat.
 var flashMessages = map[string]string{
-	"dihapus":          "Data terpilih sudah dihapus.",
+	"dihapus":          "Data terpilih dipindahkan ke Sampah. Kamu masih bisa mengembalikannya dari sana.",
+	"dipulihkan":       "Data terpilih sudah dikembalikan ke tabel data.",
+	"dihapus-permanen": "Data terpilih sudah dihapus permanen.",
 	"tersimpan":        "Perubahan sudah disimpan.",
 	"pengguna-baru":    "Akun baru sudah dibuat.",
 	"pengguna-hapus":   "Akun sudah dihapus.",
@@ -46,6 +48,7 @@ var errorMessages = map[string]string{
 	"duplikat":     "Username itu sudah dipakai.",
 	"diri-sendiri": "Akun yang sedang kamu pakai tidak bisa dihapus.",
 	"pilih-data":   "Belum ada data yang dicentang.",
+	"lama-salah":   "Password saat ini salah.",
 }
 
 func newPage(r *http.Request, title, active string) Page {
@@ -58,6 +61,10 @@ func newPage(r *http.Request, title, active string) Page {
 
 var templateFuncs = template.FuncMap{
 	"tanggal": shortDate,
+	"asset":   asset,
+	"waktu": func(t time.Time) string {
+		return t.In(wib).Format("02/01/2006 15:04")
+	},
 	"desimal": func(n float64) string {
 		return strings.Replace(strconv.FormatFloat(n, 'f', 1, 64), ".", ",", 1)
 	},
@@ -171,6 +178,7 @@ type dataView struct {
 	ModeURL   string
 	ClearURL  string
 	Filtering bool
+	Orders    []tab
 }
 
 func requestFilter(r *http.Request) listFilter {
@@ -179,6 +187,7 @@ func requestFilter(r *http.Request) listFilter {
 		Sektor: q.Get("sektor"), Kategori: q.Get("kategori"),
 		Nama: strings.TrimSpace(q.Get("nama")), NIB: strings.TrimSpace(q.Get("nib")),
 		Izin: strings.TrimSpace(q.Get("izin")),
+		Cari: strings.TrimSpace(q.Get("cari")), Urut: q.Get("urut"),
 	}
 }
 
@@ -200,10 +209,20 @@ func (s *server) dataPage(w http.ResponseWriter, r *http.Request) {
 	}
 	q := url.Values{
 		"sektor": {filter.Sektor}, "kategori": {filter.Kategori},
-		"nama": {filter.Nama}, "nib": {filter.NIB}, "izin": {filter.Izin},
+		"nama": {filter.Nama}, "nib": {filter.NIB}, "izin": {filter.Izin}, "cari": {filter.Cari}, "urut": {filter.Urut},
+	}
+	for key, value := range q {
+		if value[0] == "" {
+			delete(q, key)
+		}
 	}
 	view.ExportURL = "/data/export.xlsx?" + q.Encode()
-	view.Filtering = filter != listFilter{}
+	view.Filtering = filter != listFilter{Urut: filter.Urut}
+	view.Orders = []tab{
+		{Key: "", Label: "Input terbaru"}, {Key: "lama", Label: "Input terlama"},
+		{Key: "diubah", Label: "Terakhir diubah"}, {Key: "nama", Label: "Nama A sampai Z"},
+		{Key: "permohonan", Label: "Tanggal permohonan terbaru"}, {Key: "izin", Label: "Tanggal izin terbaru"},
+	}
 
 	view.Full = r.URL.Query().Get("kolom") == "lengkap"
 	if view.Full {
@@ -230,15 +249,9 @@ func (s *server) exportData(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	now := time.Now().In(wib)
-	body, err := writeXLSX("Data Perizinan", exportRows(records, now.Year()), 5)
-	if err != nil {
-		s.fail(w, r, err)
-		return
-	}
-	h := w.Header()
-	h.Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-	h.Set("Content-Disposition", `attachment; filename="export_perizinan_`+now.Format("2006-01-02_15-04")+`.xlsx"`)
-	w.Write(body)
+	sendWorkbook(w, "export_perizinan_"+now.Format("2006-01-02_15-04"), []sheetData{
+		{Name: "Data Perizinan", Rows: exportRows(records, now.Year()), HeaderRow: 5, Widths: exportWidths},
+	})
 }
 
 // returnPath hanya menerima alamat tabel data, supaya tidak bisa diarahkan ke luar.
@@ -257,23 +270,16 @@ func returnPath(raw, message string) string {
 }
 
 func (s *server) deletePermits(w http.ResponseWriter, r *http.Request) {
-	r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
-	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Permintaan tidak bisa dibaca.", http.StatusBadRequest)
+	ids, ok := formIDs(w, r)
+	if !ok {
 		return
-	}
-	var ids []int32
-	for _, raw := range r.PostForm["id"] {
-		if id, err := strconv.ParseInt(raw, 10, 32); err == nil {
-			ids = append(ids, int32(id))
-		}
 	}
 	back := r.PostFormValue("kembali")
 	if len(ids) == 0 {
 		http.Redirect(w, r, returnPath(back, "galat=pilih-data"), http.StatusSeeOther)
 		return
 	}
-	n, err := s.store.deletePermits(r.Context(), ids)
+	n, err := s.store.deletePermits(r.Context(), ids, currentUser(r).Username)
 	if err != nil {
 		s.fail(w, r, err)
 		return
@@ -297,20 +303,24 @@ type tab struct {
 
 type expiryView struct {
 	Page
-	Tabs    []tab
-	Status  string
-	Rows    []expiryRow
-	Pager   pager
-	Unknown int
-	Order   string
-	FlipURL string
+	Filter    listFilter
+	Sektor    []string
+	Tabs      []tab
+	Status    string
+	Rows      []expiryRow
+	Pager     pager
+	Unknown   int
+	Order     string
+	FlipURL   string
+	ExportURL string
 }
 
-func (s *server) expiryPage(w http.ResponseWriter, r *http.Request) {
-	records, err := s.store.permits(r.Context(), listFilter{}, 0, 0)
+// expiry menyusun halaman masa berlaku; rows adalah seluruh isi kelompok terpilih.
+func (s *server) expiry(r *http.Request) (view expiryView, rows []expiryRow, err error) {
+	filter := listFilter{Sektor: r.URL.Query().Get("sektor")}
+	records, err := s.store.permits(r.Context(), filter, 0, 0)
 	if err != nil {
-		s.fail(w, r, err)
-		return
+		return view, nil, err
 	}
 	today := time.Now().In(wib)
 	groups := map[string][]expiryRow{}
@@ -319,7 +329,7 @@ func (s *server) expiryPage(w http.ResponseWriter, r *http.Request) {
 		groups[status] = append(groups[status], expiryRow{rec, days})
 	}
 
-	view := expiryView{Page: newPage(r, "Masa berlaku", "masa"), Unknown: len(groups[expiryUnknown])}
+	view = expiryView{Page: newPage(r, "Masa berlaku", "masa"), Filter: filter, Sektor: s.sektor, Unknown: len(groups[expiryUnknown])}
 	view.Status = r.URL.Query().Get("status")
 	tabs := []tab{
 		{Key: expiryCritical, Label: "Kritis", Hint: "30 hari atau kurang"},
@@ -334,9 +344,14 @@ func (s *server) expiryPage(w http.ResponseWriter, r *http.Request) {
 	for i := range tabs {
 		tabs[i].Count = len(groups[tabs[i].Key])
 		tabs[i].Active = tabs[i].Key == view.Status
-		tabs[i].URL = "/masa-berlaku?status=" + tabs[i].Key
+		q := url.Values{"status": {tabs[i].Key}}
+		if filter.Sektor != "" {
+			q.Set("sektor", filter.Sektor)
+		}
+		tabs[i].URL = "/masa-berlaku?" + q.Encode()
 	}
 	view.Tabs = tabs
+	view.ExportURL = "/masa-berlaku/export.xlsx?" + url.Values{"status": {view.Status}, "sektor": {filter.Sektor}}.Encode()
 
 	// Bawaan: yang paling mendesak di atas. Untuk yang habis, yang baru saja habis.
 	ascending := view.Status != expiryExpired
@@ -347,13 +362,22 @@ func (s *server) expiryPage(w http.ResponseWriter, r *http.Request) {
 	} else {
 		view.FlipURL = withParam(r, "urut", "terbalik")
 	}
-	rows := groups[view.Status]
+	rows = groups[view.Status]
 	slices.SortStableFunc(rows, func(a, b expiryRow) int {
 		if ascending {
 			return cmp.Compare(a.Days, b.Days)
 		}
 		return cmp.Compare(b.Days, a.Days)
 	})
+	return view, rows, nil
+}
+
+func (s *server) expiryPage(w http.ResponseWriter, r *http.Request) {
+	view, rows, err := s.expiry(r)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
 	view.Pager = paginate(r, len(rows))
 	if view.Pager.Total > 0 {
 		view.Rows = rows[view.Pager.From-1 : view.Pager.To]
@@ -422,9 +446,10 @@ type option struct {
 
 type dashboardView struct {
 	Page
-	Period period
-	Months []option
-	Data   dashboardData
+	Period    period
+	Months    []option
+	Data      dashboardData
+	ReportURL string
 }
 
 func requestPeriod(q url.Values, years []int, now time.Time) period {
@@ -460,6 +485,8 @@ func (s *server) dashboardPage(w http.ResponseWriter, r *http.Request) {
 	years := buildDashboard(records, period{Type: "semua"}).Years
 	p := requestPeriod(r.URL.Query(), years, time.Now().In(wib))
 	view := dashboardView{Page: newPage(r, "Dashboard", "dashboard"), Period: p, Data: buildDashboard(records, p)}
+	view.ReportURL = "/dashboard/laporan.xlsx?" + url.Values{"tipe": {p.Type}, "tahun": {strconv.Itoa(p.Year)},
+		"triwulan": {strconv.Itoa(p.Quarter)}, "bulan": {strconv.Itoa(p.Month)}}.Encode()
 	if len(view.Data.Years) == 0 {
 		view.Data.Years = []int{p.Year}
 	}
@@ -582,4 +609,47 @@ func (s *server) changePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	usersRedirect(w, r, "pesan", "password-diganti")
+}
+
+/* ---------- Akun sendiri ---------- */
+
+func (s *server) accountPage(w http.ResponseWriter, r *http.Request) {
+	s.render(w, http.StatusOK, "account.html", newPage(r, "Akun saya", "akun"))
+}
+
+// changeOwnPassword mewajibkan password lama, supaya komputer yang ditinggal
+// terbuka tidak bisa dipakai mengambil alih akun.
+func (s *server) changeOwnPassword(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
+	back := func(key, value string) {
+		http.Redirect(w, r, "/akun?"+url.Values{key: {value}}.Encode(), http.StatusSeeOther)
+	}
+	me := currentUser(r)
+	password := r.PostFormValue("password")
+	problem := passwordProblem(password)
+	if password != r.PostFormValue("konfirmasi") {
+		problem = "beda"
+	}
+	if problem != "" {
+		back("galat", problem)
+		return
+	}
+	_, current, err := s.store.userByUsername(r.Context(), me.Username)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	if bcrypt.CompareHashAndPassword([]byte(current), []byte(r.PostFormValue("lama"))) != nil {
+		back("galat", "lama-salah")
+		return
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), passwordCost)
+	if err == nil {
+		err = s.store.setPassword(r.Context(), me.ID, string(hash))
+	}
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	back("pesan", "password-diganti")
 }

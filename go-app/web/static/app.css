@@ -278,7 +278,10 @@ fieldset.card legend {
 }
 fieldset.card legend + * { clear: left; }
 .wide { grid-column: 1 / -1; }
-.required > input, .required > select { border-left: 3px solid var(--accent); }
+.required > input, .required > select, .required > .combo > input { border-left: 3px solid var(--accent); }
+.autofilled { background: var(--accent-soft) !important; }
+fieldset.card legend small { margin-left: 0.4rem; font-weight: 400; }
+fieldset.card legend small.done { color: var(--good); }
 .check { display: flex; align-items: center; gap: 0.5rem; align-self: end; min-height: 2.5rem; font-weight: 400; color: var(--fg); }
 #nib-hint:empty { display: none; }
 
@@ -289,12 +292,13 @@ fieldset.card legend + * { clear: left; }
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 0.6rem;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.6rem;
   padding: 0.75rem 0;
   background: var(--bg);
   border-top: 1px solid var(--line);
 }
-.savebar p { margin-right: auto; font-size: 0.875rem; font-weight: 550; }
+.savebar p { flex: 1 1 100%; font-size: 0.875rem; font-weight: 550; }
 [role="status"].ok { color: var(--good); }
 [role="status"].error { color: var(--danger); }
 
@@ -321,8 +325,12 @@ fieldset.card legend + * { clear: left; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem; padding: 0.85rem 1rem; }
 .toolbar label { flex: 0 1 15rem; min-width: 10rem; }
 .toolbar label.search { flex: 1 1 18rem; }
+.toolbar.many { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); }
+.toolbar.many label { min-width: 0; }
+.toolbar.many label.search { grid-column: span 2; }
+.toolbar.many > .button { justify-self: start; }
 .with-icon { position: relative; display: block; }
-.with-icon .icon { position: absolute; left: 0.7rem; top: 0.95rem; color: var(--fg-muted); }
+.with-icon .icon { position: absolute; left: 0.7rem; bottom: 0; height: 2.5rem; color: var(--fg-muted); pointer-events: none; }
 .with-icon input { padding-left: 2.4rem !important; }
 
 #results { display: flex; flex-direction: column; gap: 1rem; min-width: 0; transition: opacity 0.15s; }
@@ -332,7 +340,8 @@ fieldset.card legend + * { clear: left; }
 .actionbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.6rem; }
 .actionbar > span { margin-right: auto; font-size: 0.875rem; color: var(--fg-muted); }
 
-.table-wrap { overflow-x: auto; }
+/* relative: teks .sr-only di dalam tabel ikut tergulung, tidak melebarkan halaman di HP. */
+.table-wrap { position: relative; overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
 th, td { padding: 0.6rem 0.75rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
 th { background: var(--muted); font-size: 0.78rem; font-weight: 650; color: var(--fg-muted); white-space: nowrap; }
@@ -374,7 +383,7 @@ td small { display: block; }
 
 /* ---------- Ringkasan angka ---------- */
 
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: 0.75rem; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0.6rem; }
 .tile {
   display: flex;
   flex-direction: column;
@@ -459,6 +468,60 @@ details.card > summary { padding: 0.85rem 1.25rem; font-weight: 650; cursor: poi
 .row-actions summary::-webkit-details-marker { display: none; }
 .row-actions details form { display: flex; flex-direction: column; gap: 0.6rem; width: 15rem; padding-top: 0.75rem; }
 
+/* ---------- Dropdown yang bisa diketik dan isian tanggal ---------- */
+
+.combo, .datefield { position: relative; display: block; }
+.combo > input { padding-right: 2.2rem; text-overflow: ellipsis; }
+.combo > input::placeholder, .datefield > input::placeholder { color: var(--fg-muted); opacity: 1; }
+.combo > .icon {
+  position: absolute;
+  right: 0.65rem;
+  bottom: 0.7rem;
+  color: var(--fg-muted);
+  pointer-events: none;
+  transition: transform 0.15s;
+}
+.combo > input[aria-expanded="true"] ~ .icon { transform: rotate(180deg); }
+.combo-list { position: fixed; z-index: 50; max-width: min(40rem, calc(100vw - 1rem)); }
+.combo-list li { min-height: 2.25rem; }
+.combo-list li.active { background: var(--accent-soft); }
+.combo-list li[aria-selected="true"] { background: transparent; font-weight: 650; }
+.combo-list li[aria-selected="true"].active { background: var(--accent-soft); }
+.combo-list li.blank { color: var(--fg-muted); }
+.combo-list li.none { color: var(--fg-muted); cursor: default; }
+
+.datefield > input:first-child { padding-right: 2.7rem; }
+.datefield > input[type="date"] { position: absolute; right: 0; top: 0; width: 1px; min-height: 0; height: 2.5rem; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+.datefield > button { position: absolute; right: 0.05rem; top: 0; min-height: 2.5rem; color: var(--fg-muted); }
+.datefield > small { color: var(--fg-muted); }
+.datefield > input[aria-invalid="true"] ~ small { color: var(--danger); }
+
+.validity { align-self: start; font-size: 0.8125rem; font-weight: 600; color: var(--fg-muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.3rem; }
+.chips button { min-height: 2.5rem; padding: 0.3rem 0.55rem; }
+#autofill { position: sticky; top: 0.5rem; z-index: 11; }
+#similar span { flex: 1; }
+.chips button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-hover); }
+
+/* ---------- Pencarian cepat, riwayat, dan akun ---------- */
+
+.quick-search { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; width: min(24rem, 45vw); }
+.quick-search .with-icon { flex: 1; }
+.quick-search input { margin-top: 0 !important; }
+.quick-search kbd, button:not(.primary) kbd { border-color: var(--line-strong); color: var(--fg-muted); white-space: nowrap; }
+a.account-name { color: inherit; text-decoration: none; border-radius: 6px; }
+a.account-name:hover strong { text-decoration: underline; }
+.account-card { max-width: 28rem; }
+.button.small { min-height: 2.25rem; padding: 0.25rem 0.6rem; font-size: 0.8125rem; }
+.row-links { white-space: nowrap; }
+.row-links .button + .button { margin-left: 0.3rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.changes { margin: 0.3rem 0 0; padding: 0; list-style: none; font-size: 0.8125rem; }
+.changes li { padding: 0.1rem 0; overflow-wrap: anywhere; }
+.changes del { color: var(--danger); }
+.changes ins { color: var(--good); text-decoration: none; font-weight: 600; }
+.timeline { margin: 0; padding: 0 1.25rem 1rem 2.5rem; display: flex; flex-direction: column; gap: 0.75rem; }
+
 /* ---------- Layar kecil ---------- */
 
 @media (max-width: 1100px) {
@@ -479,9 +542,10 @@ details.card > summary { padding: 0.85rem 1.25rem; font-weight: 650; cursor: poi
   .login-brand, .login-form { padding: 1.75rem 1.5rem; }
   fieldset.card { grid-template-columns: minmax(0, 1fr); padding: 0.85rem 0.9rem 1rem; }
   .toolbar label { flex: 1 1 100%; }
-  .savebar kbd { display: none; }
-  .savebar { flex-wrap: wrap; }
-  .savebar p { flex: 1 1 100%; }
+  .savebar kbd, .quick-search kbd { display: none; }
+  .savebar button { flex: 1 1 auto; }
+  .pagehead { flex-wrap: wrap; }
+  .quick-search { width: 100%; }
   .charts { grid-template-columns: minmax(0, 1fr); }
 }
 

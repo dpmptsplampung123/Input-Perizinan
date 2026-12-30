@@ -138,12 +138,20 @@ func (p *permit) field(key string) *string {
 	return nil
 }
 
-var slashDate = regexp.MustCompile(`^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})$`)
+var (
+	slashDate  = regexp.MustCompile(`^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})$`)
+	packedDate = regexp.MustCompile(`^(\d{2})(\d{2})(\d{4})$`)
+)
 
-// lenientDate menerima 17/08/2026 atau 17-8-2026 dan mengembalikan 2026-08-17.
-// Isian lain dikembalikan apa adanya.
+// lenientDate menerima 17/08/2026, 17-8-2026, atau 17082026 dan mengembalikan
+// 2026-08-17. Isian lain dikembalikan apa adanya.
 func lenientDate(value string) string {
-	if m := slashDate.FindStringSubmatch(value); m != nil {
+	value = strings.TrimSpace(value)
+	m := slashDate.FindStringSubmatch(value)
+	if m == nil {
+		m = packedDate.FindStringSubmatch(value)
+	}
+	if m != nil {
 		day, _ := strconv.Atoi(m[1])
 		month, _ := strconv.Atoi(m[2])
 		year, _ := strconv.Atoi(m[3])

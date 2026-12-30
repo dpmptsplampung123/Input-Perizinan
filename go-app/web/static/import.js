@@ -31,6 +31,7 @@ function element(tag, text) {
 // Pilihan petugas dikirim ulang bersama berkas, jadi server tidak menyimpan apa pun.
 function body() {
   const data = new FormData(form);
+  data.append("lewati", document.getElementById("skip-duplicates").checked ? "ya" : "tidak");
   if (options.hidden) for (const key of ["sheet", "headerRow", "dataRow"]) data.delete(key);
   return data;
 }
@@ -66,6 +67,7 @@ function render(result) {
     label.append(select);
     return label;
   }));
+  Fields.enhance(document.getElementById("mapping"));
   document.getElementById("mapping-summary").textContent =
     `${Object.keys(mapping).length} dari ${result.fields.length} kolom terpasang`;
   options.hidden = false;
@@ -77,6 +79,11 @@ function render(result) {
   const warning = document.getElementById("preview-warning");
   warning.textContent = warnings.join(" ");
   warning.hidden = !warnings.length;
+
+  const duplicates = document.getElementById("duplicates");
+  duplicates.hidden = !result.duplicates;
+  duplicates.querySelector("span").textContent =
+    `Lewati ${result.duplicates} baris yang nomor izinnya sudah ada di database.`;
 
   const head = element("tr");
   head.append(...columns.map(([title]) => element("th", title)));
@@ -140,6 +147,7 @@ form.addEventListener("change", (event) => {
   }
   refresh();
 });
+document.getElementById("skip-duplicates").addEventListener("change", refresh);
 form.addEventListener("submit", (event) => event.preventDefault());
 
 commit.addEventListener("click", async () => {

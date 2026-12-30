@@ -15,6 +15,18 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") setMenu(false);
 });
 
+/* Ctrl+K atau "/" membuka pencarian dari halaman mana pun */
+document.addEventListener("keydown", (event) => {
+  const search = document.getElementById("quick-search");
+  if (!search) return;
+  const typing = event.target.closest?.("input, textarea, select, [contenteditable]");
+  if (((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") || (event.key === "/" && !typing)) {
+    event.preventDefault();
+    search.focus();
+    search.select();
+  }
+});
+
 /* Keluar: draf berisi data perusahaan tidak ditinggalkan di komputer bersama */
 document.getElementById("logout")?.addEventListener("submit", (event) => {
   try { localStorage.removeItem("draf:" + event.target.dataset.user); } catch { /* diabaikan */ }
@@ -31,7 +43,7 @@ for (const button of document.querySelectorAll("[data-reveal]")) {
 
 /* Konfirmasi sebelum tindakan yang menghapus */
 document.addEventListener("submit", (event) => {
-  const message = event.target.dataset.confirm;
+  const message = event.submitter?.dataset.confirm || event.target.dataset.confirm;
   if (!message) return;
   const count = event.target.querySelectorAll('input[name="id"]:checked').length;
   if (!confirm(message.replace("{n}", count))) event.preventDefault();
@@ -44,7 +56,7 @@ function updateSelection() {
   const label = document.getElementById("selected-count");
   if (!label) return;
   label.textContent = count ? `${count} data dipilih` : "Belum ada yang dipilih";
-  document.getElementById("delete-button").disabled = !count;
+  for (const button of document.querySelectorAll("[data-needs-selection]")) button.disabled = !count;
   const all = document.getElementById("select-all");
   if (all) {
     all.checked = count > 0 && count === boxes.length;
@@ -91,6 +103,8 @@ if (live) {
       const page = new DOMParser().parseFromString(await response.text(), "text/html");
       results.replaceWith(page.getElementById("results"));
       history.replaceState(null, "", url);
+      const clear = live.querySelector("[data-clear]");
+      if (clear) clear.hidden = ![...query.keys()].some((key) => key !== "kolom" && key !== "urut");
       updateSelection();
     } catch (error) {
       if (error.name !== "AbortError") location.assign(url);

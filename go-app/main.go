@@ -1,5 +1,6 @@
 // Aplikasi perizinan DPMPTSP versi Go. Memakai database yang sama dengan
-// aplikasi Streamlit, dan tidak mengubah skema tabel.
+// aplikasi Streamlit. Tabel lama tidak diubah; riwayat, sampah, dan pembatas
+// login disimpan di tabel tambahan (lihat history.go).
 package main
 
 import (
@@ -9,7 +10,6 @@ import (
 	"embed"
 	"errors"
 	"html/template"
-	"io/fs"
 	"log"
 	"net/http"
 	"os"
@@ -57,7 +57,7 @@ func main() {
 
 	// Sama seperti init_database di aplikasi lama: tabel dibuat bila belum ada.
 	if err := st.ensureSchema(ctx); err != nil {
-		log.Printf("Peringatan: tabel tidak bisa disiapkan (%v). Dilanjutkan dengan tabel yang ada.", err)
+		log.Fatalf("Tabel tidak bisa disiapkan: %v", err)
 	}
 	go keepAlive(ctx, st, 6*time.Hour)
 
@@ -119,11 +119,7 @@ func newServer(st *store, secret []byte) *server {
 func (s *server) routes() http.Handler {
 	mux := http.NewServeMux()
 
-	static, err := fs.Sub(webFiles, "web/static")
-	if err != nil {
-		log.Fatal(err)
-	}
-	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static)))
+	mux.Handle("GET /static/", http.StripPrefix("/static/", staticFiles()))
 
 	mux.HandleFunc("GET /healthz", s.healthz)
 	mux.HandleFunc("GET /setup", s.setupPage)
@@ -133,9 +129,13 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("POST /login", s.login)
 	mux.HandleFunc("POST /logout", s.logout)
 
+	mux.HandleFunc("GET /akun", s.requireUser(s.accountPage))
+	mux.HandleFunc("POST /akun/password", s.requireUser(s.changeOwnPassword))
+
 	mux.HandleFunc("GET /beranda", s.requireUser(s.homePage))
 	mux.HandleFunc("GET /{$}", s.requireUser(s.inputPage))
 	mux.HandleFunc("GET /api/saran", s.requireUser(s.suggestions))
+	mux.HandleFunc("GET /api/serupa", s.requireUser(s.similarPermits))
 	mux.HandleFunc("POST /api/perizinan", s.requireUser(s.createPermit))
 	mux.HandleFunc("PUT /api/perizinan/{id}", s.requireUser(s.updatePermit))
 	mux.HandleFunc("PATCH /api/perizinan/{id}", s.requireUser(s.patchPermit))
@@ -145,9 +145,16 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("GET /data/{id}", s.requireUser(s.editPage))
 	mux.HandleFunc("POST /data/hapus", s.requireUser(s.deletePermits))
 
+	mux.HandleFunc("GET /sampah", s.requireUser(s.trashPage))
+	mux.HandleFunc("POST /sampah/pulihkan", s.requireUser(s.restorePermits))
+	mux.HandleFunc("POST /sampah/hapus", s.requireAdmin(s.purgePermits))
+	mux.HandleFunc("GET /riwayat", s.requireAdmin(s.historyPage))
+
 	mux.HandleFunc("GET /masa-berlaku", s.requireUser(s.expiryPage))
+	mux.HandleFunc("GET /masa-berlaku/export.xlsx", s.requireUser(s.exportExpiry))
 	mux.HandleFunc("GET /sla", s.requireUser(s.slaPage))
 	mux.HandleFunc("GET /dashboard", s.requireUser(s.dashboardPage))
+	mux.HandleFunc("GET /dashboard/laporan.xlsx", s.requireUser(s.exportReport))
 
 	mux.HandleFunc("GET /import", s.requireUser(s.importPage))
 	mux.HandleFunc("POST /api/import/pratinjau", s.requireUser(s.importPreview))

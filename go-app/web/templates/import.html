@@ -1,5 +1,5 @@
 {{template "top" .}}
-<script src="/static/import.js" defer></script>
+<script src="{{asset "import.js"}}" defer></script>
 <form id="import" class="narrow" novalidate>
   <fieldset class="card">
     <legend>1. Berkas dan penempatan</legend>
@@ -36,6 +36,9 @@
 
 <section id="preview" hidden>
   <div id="preview-warning" class="alert warning" hidden></div>
+  <div id="duplicates" class="alert info" hidden>
+    <label class="check"><input type="checkbox" id="skip-duplicates" checked> <span></span></label>
+  </div>
   <h2>4. Periksa hasilnya</h2>
   <div class="card table-wrap"><table id="preview-table"></table></div>
   <div class="savebar">

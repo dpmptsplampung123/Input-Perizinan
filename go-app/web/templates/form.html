@@ -1,8 +1,15 @@
 {{template "top" .}}
-<script src="/static/form.js" defer></script>
+<script src="{{asset "form.js"}}" defer></script>
 <form id="permit" class="narrow" data-user="{{.User.Username}}" data-documents="{{.Documents}}"
-      data-id="{{.ID}}" data-record="{{.Record}}" autocomplete="off" novalidate>
-  {{if .ID}}<p class="muted">{{.Audit}}</p>{{end}}
+      data-id="{{.ID}}" data-record="{{.Record}}" data-version="{{.Version}}" data-copied="{{if .Copied}}ya{{end}}" autocomplete="off" novalidate>
+  {{if .ID}}
+  <div class="actionbar">
+    <span>{{.Audit}}</span>
+    <a class="button" href="/?salin={{.ID}}">{{template "icon" "copy"}}Salin jadi input baru</a>
+    <a class="button" href="/?perpanjang={{.ID}}">{{template "icon" "renew"}}Perpanjang izin ini</a>
+  </div>
+  {{end}}
+  {{if .Copied}}<p class="alert info">{{template "icon" "copy"}}{{.Copied}}</p>{{end}}
 
   <div id="autofill" class="alert info" hidden>
     {{template "icon" "spark"}}<span></span>
@@ -63,14 +70,21 @@
 
   <fieldset class="card">
     <legend>Nomor dan tanggal</legend>
+    <div id="similar" class="alert warning wide" role="status" hidden>{{template "icon" "alert"}}<span></span></div>
     <label>Nomor permohonan <input name="nomor_permohonan" data-suggest="field"></label>
     <label>Tanggal permohonan <input name="tanggal_permohonan" type="date"></label>
     <label>No. dan tgl. permohonan rekomendasi <input name="nomor_tanggal_permohonan_rekomendasi" data-suggest="field"></label>
     <label>No. dan tgl. rekomendasi <input name="nomor_tanggal_rekomendasi" data-suggest="field"></label>
     <label>Nomor izin <input name="nomor_izin" data-suggest="field"></label>
     <label>Tanggal izin <input name="tanggal_izin" type="date"></label>
-    <label>Berlaku hingga <input name="masa_berlaku" placeholder="Contoh: 2027-12-31" data-lifetime="{{.LifetimeLabel}}"></label>
-    <label class="check"><input type="checkbox" id="lifetime"> Berlaku selama pelaku usaha beroperasi</label>
+    <label>Berlaku hingga <input name="masa_berlaku" data-date="bebas" placeholder="hh/bb/tttt" data-lifetime="{{.LifetimeLabel}}"></label>
+    <div class="validity">
+      <span id="validity-label">Hitung dari tanggal izin</span>
+      <div class="chips" role="group" aria-labelledby="validity-label">
+        {{range .Validity}}<button type="button" data-years="{{.}}" aria-pressed="false">{{.}} tahun</button>{{end}}
+      </div>
+      <label class="check"><input type="checkbox" id="lifetime"> Berlaku selama pelaku usaha beroperasi</label>
+    </div>
     <label class="wide">Keterangan <textarea name="keterangan" rows="2" data-suggest="field"></textarea></label>
   </fieldset>
 
@@ -78,11 +92,20 @@
     <p id="status" role="status"></p>
     {{if .ID}}
     <a class="button" id="cancel" href="/data">Batal</a>
-    <button class="primary" id="save">{{template "icon" "check"}}Simpan perubahan <kbd>Ctrl Enter</kbd></button>
+    <button class="primary" id="save">{{template "icon" "check"}}Simpan perubahan <kbd>Ctrl S</kbd></button>
     {{else}}
     <button type="button" id="clear">Kosongkan</button>
-    <button class="primary" id="save">{{template "icon" "check"}}Simpan data <kbd>Ctrl Enter</kbd></button>
+    <button type="button" id="save-again" title="Simpan, lalu lanjut input izin lain untuk perusahaan yang sama">{{template "icon" "plus"}}Simpan, perusahaan sama <kbd>Ctrl Shift Enter</kbd></button>
+    <button class="primary" id="save">{{template "icon" "check"}}Simpan data <kbd>Ctrl S</kbd></button>
     {{end}}
   </div>
 </form>
+{{if .Events}}
+<details class="card narrow">
+  <summary>Riwayat perubahan ({{len .Events}})</summary>
+  <ol class="timeline">
+    {{range .Events}}<li><p><strong>{{.Verb}}</strong> oleh {{.Oleh}} <small>{{waktu .Pada}} WIB</small></p>{{if .Changes}}{{template "changes" .Changes}}{{end}}</li>{{end}}
+  </ol>
+</details>
+{{end}}
 {{template "bottom" .}}

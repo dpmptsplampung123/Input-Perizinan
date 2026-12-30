@@ -1,0 +1,12 @@
+{{template "top" .}}
+<section class="card pad account-card">
+  <h2>{{.User.Name}}</h2>
+  <p class="muted">{{.User.Username}} · {{if .User.IsAdmin}}Administrator{{else}}Petugas{{end}}</p>
+  <form method="post" action="/akun/password" class="stack">
+    <label>Password saat ini <input type="password" name="lama" autocomplete="current-password" required></label>
+    <label>Password baru <input type="password" name="password" minlength="6" maxlength="72" autocomplete="new-password" required><small>Minimal 6 karakter.</small></label>
+    <label>Ulangi password baru <input type="password" name="konfirmasi" minlength="6" maxlength="72" autocomplete="new-password" required></label>
+    <button class="primary">{{template "icon" "key"}}Ganti password</button>
+  </form>
+</section>
+{{template "bottom" .}}

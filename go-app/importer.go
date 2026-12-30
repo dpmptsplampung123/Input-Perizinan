@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
@@ -183,8 +184,11 @@ type importResult struct {
 	Total       int            `json:"total"`
 	WithoutName int            `json:"withoutName"`
 	Preview     []permit       `json:"preview"`
-	permits     []permit
-	rows        []int // nomor baris di Excel untuk tiap isi permits (mulai dari 1)
+	// Baris yang nomor izinnya sudah tercatat; biasanya berkas yang sama diimport dua kali.
+	Duplicates int  `json:"duplicates"`
+	Skipping   bool `json:"skipping"`
+	permits    []permit
+	rows       []int // nomor baris di Excel untuk tiap isi permits (mulai dari 1)
 }
 
 // parseImport membaca berkas sesuai pilihan petugas. option mengembalikan nilai
@@ -289,7 +293,70 @@ func (s *server) readImport(w http.ResponseWriter, r *http.Request) (*importResu
 		}
 		return refuse("Berkas tidak bisa dibaca: " + err.Error())
 	}
+	res.Skipping = r.FormValue("lewati") != "tidak"
+	if err := s.markDuplicates(r.Context(), res); err != nil {
+		log.Printf("import: %v", err)
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "Database tidak bisa dihubungi. Coba lagi."})
+		return nil, false
+	}
 	return res, true
+}
+
+func permitNumberKey(number string) string {
+	number = strings.ToLower(strings.TrimSpace(number))
+	if !strings.ContainsAny(number, "0123456789") {
+		return "" // "-" dan sejenisnya bukan nomor
+	}
+	return number
+}
+
+// knownPermitNumbers mengembalikan nomor izin yang sudah ada di database.
+func (s *store) knownPermitNumbers(ctx context.Context, keys []string) (map[string]bool, error) {
+	known := map[string]bool{}
+	if len(keys) == 0 {
+		return known, nil
+	}
+	rows, err := s.pool.Query(ctx, `SELECT DISTINCT lower(btrim(nomor_izin)) FROM perizinan
+		WHERE lower(btrim(nomor_izin)) = ANY($1::text[])`, keys)
+	if err != nil {
+		return nil, err
+	}
+	found, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	for _, key := range found {
+		known[key] = true
+	}
+	return known, err
+}
+
+// markDuplicates menghitung baris yang nomor izinnya sudah ada di database, dan
+// membuangnya dari daftar simpan bila petugas memilih melewatinya. Nomor yang
+// berulang di dalam berkas yang sama tidak dianggap kembar.
+func (s *server) markDuplicates(ctx context.Context, res *importResult) error {
+	var keys []string
+	for _, p := range res.permits {
+		if key := permitNumberKey(p.NomorIzin); key != "" {
+			keys = append(keys, key)
+		}
+	}
+	known, err := s.store.knownPermitNumbers(ctx, keys)
+	if err != nil {
+		return err
+	}
+	var permits []permit
+	var rows []int
+	for i, p := range res.permits {
+		if known[permitNumberKey(p.NomorIzin)] {
+			res.Duplicates++
+			if res.Skipping {
+				continue
+			}
+		}
+		permits, rows = append(permits, p), append(rows, res.rows[i])
+	}
+	res.permits, res.rows = permits, rows
+	res.Total = len(permits)
+	res.Preview = append([]permit{}, permits[:min(20, len(permits))]...)
+	return nil
 }
 
 func (s *server) importPreview(w http.ResponseWriter, r *http.Request) {

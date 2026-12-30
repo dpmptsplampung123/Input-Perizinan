@@ -11,10 +11,12 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -69,13 +71,33 @@ var schemaSQL = []string{
 	)`,
 }
 
+// schemaReady memeriksa semua tabel dan kolom sekaligus, supaya instans yang baru
+// menyala tidak mengirim belasan perintah untuk tabel yang sudah ada.
+func (s *store) schemaReady(ctx context.Context) (ready bool, err error) {
+	err = s.pool.QueryRow(ctx, `SELECT
+		(SELECT count(*) FROM information_schema.tables WHERE table_schema = current_schema()
+			AND table_name IN ('perizinan', 'users', 'perizinan_riwayat', 'perizinan_terhapus', 'percobaan_login')) = 5
+		AND (SELECT count(*) FROM information_schema.columns WHERE table_schema = current_schema()
+			AND table_name = 'perizinan' AND column_name IN ('rencana_investasi', 'created_by', 'updated_by')) = 3`).Scan(&ready)
+	return ready, err
+}
+
 func (s *store) ensureSchema(ctx context.Context) error {
-	for _, statement := range schemaSQL {
-		if _, err := s.pool.Exec(ctx, statement); err != nil {
+	if ready, err := s.schemaReady(ctx); err != nil || ready {
+		return err
+	}
+	// Satu transaksi: dua instans yang menyala bersamaan tidak meninggalkan tabel setengah jadi.
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(7421901)`); err != nil {
 			return err
 		}
-	}
-	return nil
+		for _, statement := range slices.Concat(schemaSQL, historySchemaSQL) {
+			if _, err := tx.Exec(ctx, statement); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 func (s *store) userCount(ctx context.Context) (n int, err error) {

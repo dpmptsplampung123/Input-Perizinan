@@ -47,12 +47,20 @@ func TestPermitNormalize(t *testing.T) {
 		t.Fatalf("tidak dirapikan: %q %q", p.Nama, p.RencanaInvestasi)
 	}
 
+	// Tanggal cepat dirapikan menjadi bentuk baku.
+	p = valid
+	p.TanggalPermohonan, p.TanggalIzin, p.MasaBerlaku = "17082026", "31/12/2026", "31-12-2031"
+	if msg := p.normalize(sektor, nil); msg != "" || p.TanggalPermohonan != "2026-08-17" ||
+		p.TanggalIzin != "2026-12-31" || p.MasaBerlaku != "2031-12-31" {
+		t.Errorf("tanggal cepat: %q %q %q %q", msg, p.TanggalPermohonan, p.TanggalIzin, p.MasaBerlaku)
+	}
+
 	for name, change := range map[string]func(*permit){
 		"sektor asing":     func(p *permit) { p.Sektor = "DINAS B" },
 		"tanpa kategori":   func(p *permit) { p.Kategori = "" },
 		"tanpa nama":       func(p *permit) { p.Nama = "   " },
 		"dokumen salah":    func(p *permit) { p.JenisDokumen = "Laporan" },
-		"tanggal rusak":    func(p *permit) { p.TanggalIzin = "31/12/2026" },
+		"tanggal rusak":    func(p *permit) { p.TanggalIzin = "31/02/2026" },
 		"risiko tak sah":   func(p *permit) { p.Resiko = "SEDANG" },
 		"permohonan asing": func(p *permit) { p.JenisPermohonan = "Lain" },
 	} {

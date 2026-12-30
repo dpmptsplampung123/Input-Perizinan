@@ -61,6 +61,13 @@ type suggestionData struct {
 	// Nilai unik per kolom, urut dari yang paling sering dipakai.
 	Fields    map[string][]string `json:"fields"`
 	Companies []company           `json:"companies"`
+	// Jenis usaha dan risiko yang paling sering dipakai untuk tiap KBLI.
+	KBLI map[string]kbliDefault `json:"kbli"`
+}
+
+type kbliDefault struct {
+	JenisUsaha string `json:"jenis_usaha"`
+	Resiko     string `json:"resiko"`
 }
 
 // record adalah satu baris tabel perizinan.
@@ -79,6 +86,25 @@ type listFilter struct {
 	Nama     string
 	NIB      string
 	Izin     string // nomor izin
+	Cari     string // dicari di nama, NIB, nomor, pemilik, dan alamat sekaligus
+	Urut     string // kunci sortOrders
+}
+
+// Urutan tabel data. Kunci kosong adalah bawaannya.
+var sortOrders = map[string]string{
+	"":           "created_at DESC, id DESC",
+	"diubah":     "updated_at DESC NULLS LAST, id DESC",
+	"nama":       "lower(btrim(nama_pengguna_layanan)) NULLS LAST, id",
+	"permohonan": "nullif(tanggal_permohonan, '') DESC NULLS LAST, id DESC",
+	"izin":       "nullif(tanggal_izin, '') DESC NULLS LAST, id DESC",
+	"lama":       "created_at, id",
+}
+
+func (f listFilter) order() string {
+	if order, ok := sortOrders[f.Urut]; ok {
+		return order
+	}
+	return sortOrders[""]
 }
 
 var errDuplicateUsername = errors.New("username sudah dipakai")
@@ -240,6 +266,11 @@ FROM perizinan
 WHERE btrim(coalesce(nama_pengguna_layanan, '')) <> ''
 ORDER BY lower(btrim(nama_pengguna_layanan)), created_at DESC`
 
+const kbliSQL = `
+SELECT btrim(kbli), coalesce(mode() WITHIN GROUP (ORDER BY nullif(btrim(jenis_usaha), '')), ''),
+	coalesce(mode() WITHIN GROUP (ORDER BY nullif(btrim(resiko), '')), '')
+FROM perizinan WHERE btrim(coalesce(kbli, '')) <> '' GROUP BY btrim(kbli)`
+
 func (s *store) suggestions(ctx context.Context) (*suggestionData, error) {
 	s.mu.Lock()
 	cached, expires := s.cache, s.expires
@@ -248,7 +279,7 @@ func (s *store) suggestions(ctx context.Context) (*suggestionData, error) {
 		return cached, nil
 	}
 
-	data := &suggestionData{Fields: map[string][]string{}, Companies: []company{}}
+	data := &suggestionData{Fields: map[string][]string{}, Companies: []company{}, KBLI: map[string]kbliDefault{}}
 
 	rows, err := s.pool.Query(ctx, fieldValuesSQL)
 	if err != nil {
@@ -272,6 +303,19 @@ func (s *store) suggestions(ctx context.Context) (*suggestionData, error) {
 		&c.KBLI, &c.JenisUsaha, &c.NPWP, &c.Telepon, &c.Email,
 	}, func() error {
 		data.Companies = append(data.Companies, c)
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+
+	rows, err = s.pool.Query(ctx, kbliSQL)
+	if err != nil {
+		return nil, err
+	}
+	var code string
+	var usual kbliDefault
+	if _, err := pgx.ForEachRow(rows, []any{&code, &usual.JenisUsaha, &usual.Resiko}, func() error {
+		data.KBLI[code] = usual
 		return nil
 	}); err != nil {
 		return nil, err
@@ -363,17 +407,53 @@ func (s *store) insertMany(ctx context.Context, permits []permit, username strin
 	return err
 }
 
-// updatePermit mengembalikan pgx.ErrNoRows bila datanya sudah tidak ada.
-func (s *store) updatePermit(ctx context.Context, id int, p permit, username string) error {
-	tag, err := s.pool.Exec(ctx, `UPDATE perizinan SET (`+permitColumns+`) =
-		($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18,
-		 $19, $20, $21, $22, $23, $24, $25, $26),
-		updated_by = $27, updated_at = CURRENT_TIMESTAMP
-		WHERE id = $28`, append(permitArgs(&p), username, id)...)
+var errChanged = errors.New("data sudah diubah orang lain")
+
+// version menandai isi sebuah data; berubah setiap kali datanya disimpan.
+func (r record) version() string {
+	if r.UpdatedAt == nil {
+		return ""
+	}
+	return r.UpdatedAt.Format("2006-01-02 15:04:05.000000")
+}
+
+// updatePermit menyimpan perubahan dan mencatat nilai lama serta barunya di
+// riwayat, dalam satu perintah. version kosong berarti tidak diperiksa.
+// Hasilnya pgx.ErrNoRows bila datanya sudah tidak ada, atau errChanged bila
+// orang lain menyimpan lebih dulu.
+func (s *store) updatePermit(ctx context.Context, id int, p permit, username, version string) error {
+	var updated int
+	err := s.pool.QueryRow(ctx, `
+		WITH lama AS (
+			SELECT * FROM perizinan WHERE id = $28::int
+				AND ($29::text = '' OR updated_at = nullif($29::text, '')::timestamp) FOR UPDATE
+		), baru AS (
+			UPDATE perizinan p SET (`+permitColumns+`) =
+				($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18,
+				 $19, $20, $21, $22, $23, $24, $25, $26),
+				updated_by = $27::text, updated_at = CURRENT_TIMESTAMP
+			FROM lama WHERE p.id = lama.id RETURNING p.*
+		), catat AS (
+			INSERT INTO perizinan_riwayat (perizinan_id, aksi, oleh, perubahan)
+			SELECT baru.id, 'ubah', $27::text, beda.isi
+			FROM baru JOIN lama ON lama.id = baru.id CROSS JOIN LATERAL (
+				SELECT jsonb_object_agg(a.key, jsonb_build_array(a.value, b.value)) AS isi
+				FROM jsonb_each_text(to_jsonb(lama)) a JOIN jsonb_each_text(to_jsonb(baru)) b ON a.key = b.key
+				WHERE coalesce(a.value, '') <> coalesce(b.value, '') AND a.key NOT IN ('updated_at', 'updated_by')
+			) beda WHERE beda.isi IS NOT NULL
+		)
+		SELECT count(*) FROM baru`, append(permitArgs(&p), username, id, version)...).Scan(&updated)
 	if err != nil {
 		return err
 	}
-	if tag.RowsAffected() == 0 {
+	if updated == 0 {
+		var exists bool
+		if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM perizinan WHERE id = $1::int)`, id).Scan(&exists); err != nil {
+			return err
+		}
+		if exists {
+			return errChanged
+		}
 		return pgx.ErrNoRows
 	}
 	s.dataChanged()
@@ -388,15 +468,6 @@ func (s *store) permitByID(ctx context.Context, id int) (record, error) {
 	return pgx.CollectExactlyOneRow(rows, scanRecord)
 }
 
-func (s *store) deletePermits(ctx context.Context, ids []int32) (int64, error) {
-	tag, err := s.pool.Exec(ctx, `DELETE FROM perizinan WHERE id = ANY($1)`, ids)
-	if err != nil {
-		return 0, err
-	}
-	s.dataChanged()
-	return tag.RowsAffected(), nil
-}
-
 func (f listFilter) where() (string, []any) {
 	// Tanda % dan _ dari petugas dicari apa adanya.
 	escape := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
@@ -408,8 +479,10 @@ func (f listFilter) where() (string, []any) {
 	}
 	return ` WHERE ($1 = '' OR sektor = $1) AND ($2 = '' OR kategori_perizinan = $2)
 		AND ($3 = '' OR nama_pengguna_layanan ILIKE $3) AND ($4 = '' OR nib ILIKE $4)
-		AND ($5 = '' OR nomor_izin ILIKE $5)`,
-		[]any{f.Sektor, f.Kategori, like(f.Nama), like(f.NIB), like(f.Izin)}
+		AND ($5 = '' OR nomor_izin ILIKE $5)
+		AND ($6 = '' OR concat_ws(E'\n', nama_pengguna_layanan, nib, nomor_izin, nomor_permohonan,
+			pemilik_pengurus, alamat, lokasi_usaha, jenis_usaha) ILIKE $6)`,
+		[]any{f.Sektor, f.Kategori, like(f.Nama), like(f.NIB), like(f.Izin), like(f.Cari)}
 }
 
 func (s *store) countPermits(ctx context.Context, f listFilter) (total int, err error) {
@@ -418,12 +491,12 @@ func (s *store) countPermits(ctx context.Context, f listFilter) (total int, err 
 	return total, err
 }
 
-// permits mengambil data terbaru lebih dulu. limit 0 berarti semua.
+// permits mengambil data sesuai filter dan urutannya. limit 0 berarti semua.
 func (s *store) permits(ctx context.Context, f listFilter, limit, offset int) ([]record, error) {
 	where, args := f.where()
-	query := `SELECT ` + recordSelect + ` FROM perizinan` + where + ` ORDER BY created_at DESC, id DESC`
+	query := `SELECT ` + recordSelect + ` FROM perizinan` + where + ` ORDER BY ` + f.order()
 	if limit > 0 {
-		query += ` LIMIT $6 OFFSET $7`
+		query += ` LIMIT $7 OFFSET $8`
 		args = append(args, limit, offset)
 	}
 	rows, err := s.pool.Query(ctx, query, args...)

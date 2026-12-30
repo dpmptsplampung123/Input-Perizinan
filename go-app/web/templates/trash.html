@@ -1,0 +1,35 @@
+{{template "top" .}}
+<p class="muted">Data yang dihapus dari tabel data disimpan di sini dan bisa dikembalikan lengkap dengan ID semula.</p>
+<form method="post" action="/sampah/pulihkan" id="results">
+  <div class="actionbar">
+    <span id="selected-count" aria-live="polite">Belum ada yang dipilih</span>
+    <button class="primary" data-needs-selection disabled>{{template "icon" "restore"}}Kembalikan</button>
+    {{if .User.IsAdmin}}<button class="danger" formaction="/sampah/hapus" data-needs-selection data-confirm="Hapus permanen {n} data terpilih? Data ini tidak bisa dikembalikan lagi." disabled>{{template "icon" "trash"}}Hapus permanen</button>{{end}}
+  </div>
+  <div class="card table-wrap">
+    {{if .Rows}}
+    <table>
+      <thead><tr>
+        <th class="tight"><input type="checkbox" id="select-all" aria-label="Pilih semua di halaman ini"></th>
+        <th>Pengguna layanan</th><th>Sektor</th><th>Nomor izin</th><th>Dihapus oleh</th><th>Dihapus pada</th>
+      </tr></thead>
+      <tbody>
+        {{range .Rows}}
+        <tr>
+          <td class="tight"><input type="checkbox" name="id" value="{{.ID}}" aria-label="Pilih {{.Nama}}"></td>
+          <td class="primary-cell"><strong>{{if .Nama}}{{.Nama}}{{else}}(tanpa nama){{end}}</strong><small>ID {{.ID}}{{if .NIB}} · NIB {{.NIB}}{{end}}</small></td>
+          <td class="clamp" title="{{.Sektor}}"><span>{{.Sektor}}</span></td>
+          <td>{{if .NomorIzin}}{{.NomorIzin}}{{else}}-{{end}}</td>
+          <td>{{.Oleh}}</td>
+          <td class="num">{{waktu .Pada}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+    {{else}}
+    {{template "empty" "Sampah kosong."}}
+    {{end}}
+  </div>
+</form>
+{{template "pager" .Pager}}
+{{template "bottom" .}}

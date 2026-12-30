@@ -1,0 +1,9 @@
+{
+  "schedules": {
+    "jaga-database": {
+      "schedule": "0 1 * * *",
+      "path": "/healthz",
+      "requestMethod": "GET"
+    }
+  }
+}
