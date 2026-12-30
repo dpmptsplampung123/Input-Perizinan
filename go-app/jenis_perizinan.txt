@@ -1,0 +1,147 @@
+urutan,sektor,kategori_perizinan,jenis_perizinan,kbli,ket
+1,DINAS PERHUBUNGAN PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat Standar Jasa Pengurusan Transportasi (JPT) (KBLI-52291 v 52311),"{52291,52311}",OSS
+2,DINAS PERHUBUNGAN PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat Standar Angkutan Bus Antar Kota Dalam Provinsi (AKDP) (KBLI-49213 v 49222),"{49213,49222}",OSS
+3,DINAS PERHUBUNGAN PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat Standar Angkutan Sewa Khusus (KBLI-49426 v 49295),"{49426,49295}",OSS
+4,DINAS PERHUBUNGAN PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat Standar Angkutan Bermotor Barang Umum (KBLI-49431 v 49231),"{49431,49231}",OSS
+5,DINAS PERHUBUNGAN PROVINSI LAMPUNG,Perizinan Berusaha,Izin Penyelenggaraan Angkutan Taksi (KBLI-49421),{49421},OSS
+6,DINAS PERHUBUNGAN PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat Standar Angkutan Darat Lainnya untuk Penumpang (KBLI-49429),{49429},OSS
+7,DINAS PERHUBUNGAN PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat Standar Aktivitas Jasa Terkait Transportasi Perairan Lainnya - Penyewaan peralatan angkutan laut atau peralatan jasa terkait dengan angkutan laut (KBLI-52229),{52229},OSS
+8,DINAS PERHUBUNGAN PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat Standar Pergudangan/Penyimpanan (KBLI-52109),{52109},OSS
+9,DINAS PERHUBUNGAN PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat Standar Penanganan Cargo (Bongkar Muat Barang) (KBLI-52240),{52240},OSS
+10,DINAS PERKEBUNAN PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat Standar Perkebunan Buah Kelapa Sawit - Budidaya Kelapa Sawit (KBLI-01262),{01262},OSS
+11,DINAS PERKEBUNAN PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat Standar Perkebunan Buah Kelapa Sawit - Produksi Benih Kelapa Sawit (KBLI-01262),{01262},OSS
+12,DINAS PERKEBUNAN PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat Standar Perkebunan Lada - Produksi Benih Lada (KBLI-01281),{01281},OSS
+13,DINAS PERKEBUNAN PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat Standar Perkebunan Buah Kelapa - Produksi Benih Kelapa (KBLI-01261),{01261},OSS
+14,DINAS PERKEBUNAN PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat Standar Perkebunan Karet dan Tanaman Penghasil Getah Lainnya - Produksi Benih Karet (KBLI-01291),{01291},OSS
+15,DINAS PERKEBUNAN PROVINSI LAMPUNG,Perizinan Berusaha,"Sertifikat Standar Pertanian Tanaman untuk Bahan Minuman - Produksi Benih Teh, Kopi, Kakao (KBLI-01270)",{01270},OSS
+16,DINAS PERKEBUNAN PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat Standar Perkebunan Cengkeh - Produksi Benih Cengkeh (KBLI-01282),{01282},OSS
+17,DINAS PERKEBUNAN PROVINSI LAMPUNG,Perizinan Berusaha,"Sertifikat Standar Pertanian Tanaman Obat atau Biofarmaka Non Rimpang - Produksi Benih Kina, adas, pinang, gambir (KBLI-01286)",{01286},OSS
+18,DINAS PERKEBUNAN PROVINSI LAMPUNG,Perizinan Berusaha,"Sertifikat Standar Pertanian Tanaman Rempah-rempah, Aromatik/Penyegar, dan Obat Lainnya - Produksi Benih Kemiri, Panili, Kayu Manis, Pala (KBLI-01289)",{01289},OSS
+19,DINAS PERKEBUNAN PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat Standar Perkebunan Tebu - Produksi Benih Tebu (KBLI-01140),{01140},OSS
+20,DINAS PETERNAKAN DAN KESEHATAN HEWAN PROVINSI LAMPUNG,Perizinan Berusaha,PB-UMKU Sertifikasi Nomor Kontrol Veteriner,{},OSS
+21,DINAS PETERNAKAN DAN KESEHATAN HEWAN PROVINSI LAMPUNG,Perizinan Berusaha,Izin Obat Hewan,{},OSS
+22,DINAS PETERNAKAN DAN KESEHATAN HEWAN PROVINSI LAMPUNG,Perizinan,Izin pengeluaran ternak bibit dan potong dari dan ke wilayah provinsi (Day Old Chicken/DOC),{},SiCANTIK
+23,DINAS PETERNAKAN DAN KESEHATAN HEWAN PROVINSI LAMPUNG,Perizinan,Izin pengeluaran ternak bibit dan potong dari dan ke wilayah provinsi (Sapi),{},SiCANTIK
+24,DINAS PETERNAKAN DAN KESEHATAN HEWAN PROVINSI LAMPUNG,Perizinan,Izin pengeluaran ternak bibit dan potong dari dan ke wilayah provinsi (Telur Tetas/HE),{},SiCANTIK
+25,DINAS PETERNAKAN DAN KESEHATAN HEWAN PROVINSI LAMPUNG,Perizinan,Izin Pengeluaran ternak potong (sapi) antar provinsi dan pulau,{},SiCANTIK
+26,DINAS PETERNAKAN DAN KESEHATAN HEWAN PROVINSI LAMPUNG,Perizinan,Izin Pengeluaran ternak potong (Kerbau) antar provinsi dan pulau,{},SiCANTIK
+27,DINAS PETERNAKAN DAN KESEHATAN HEWAN PROVINSI LAMPUNG,Perizinan,Izin Pengeluaran ternak potong (kambing) antar provinsi dan pulau,{},SiCANTIK
+28,DINAS PETERNAKAN DAN KESEHATAN HEWAN PROVINSI LAMPUNG,Perizinan,Izin Pengeluaran ternak potong (babi) antar provinsi dan pulau,{},SiCANTIK
+29,DINAS PETERNAKAN DAN KESEHATAN HEWAN PROVINSI LAMPUNG,Perizinan,Izin Pengeluaran ternak potong (ayam) antar provinsi dan pulau,{},SiCANTIK
+30,DINAS PETERNAKAN DAN KESEHATAN HEWAN PROVINSI LAMPUNG,Perizinan,Izin Pengeluaran Produk asal Hewan (Susu Pasteurisasi),{},SiCANTIK
+31,DINAS PETERNAKAN DAN KESEHATAN HEWAN PROVINSI LAMPUNG,Perizinan,Izin Pengeluaran Produk asal Hewan (Daging Sapi Beku),{},SiCANTIK
+32,DINAS PETERNAKAN DAN KESEHATAN HEWAN PROVINSI LAMPUNG,Perizinan,Izin Pengeluaran Produk asal Hewan (Daging Ayam Beku),{},SiCANTIK
+33,DINAS PETERNAKAN DAN KESEHATAN HEWAN PROVINSI LAMPUNG,Perizinan,Izin Pengeluaran Produk asal Hewan (Daging Babi Beku),{},SiCANTIK
+34,DINAS PETERNAKAN DAN KESEHATAN HEWAN PROVINSI LAMPUNG,Perizinan,Izin pemasukan ternak (sapi) antar provinsi dan pulau,{},SiCANTIK
+35,DINAS PETERNAKAN DAN KESEHATAN HEWAN PROVINSI LAMPUNG,Perizinan,Izin pemasukan ternak {anak ayam (DOC)} antar provinsi dan pulau,{},SiCANTIK
+36,DINAS PETERNAKAN DAN KESEHATAN HEWAN PROVINSI LAMPUNG,Perizinan,Izin pemasukan ternak (kambing) antar provinsi dan pulau,{},SiCANTIK
+37,DINAS PETERNAKAN DAN KESEHATAN HEWAN PROVINSI LAMPUNG,Perizinan,Izin pemasukan ternak (babi) antar provinsi dan pulau,{},SiCANTIK
+38,DINAS PETERNAKAN DAN KESEHATAN HEWAN PROVINSI LAMPUNG,Perizinan,Izin pemasukan bahan pangan asal hewan,{},SiCANTIK
+39,DINAS PETERNAKAN DAN KESEHATAN HEWAN PROVINSI LAMPUNG,Perizinan,Izin Pemasukan Obat Vaksin Hewan,{},SiCANTIK
+40,DINAS PETERNAKAN DAN KESEHATAN HEWAN PROVINSI LAMPUNG,Perizinan,Izin Pemasukan Satwa Liar,{},SiCANTIK
+41,DINAS PETERNAKAN DAN KESEHATAN HEWAN PROVINSI LAMPUNG,Non-Perizinan,"Rekomendasi Pemasukan Bahan Pakan asal Hewan (BPAH) (Meat Bone Meal, Poutry by Product Meal,Hydrolized Father Meal Ton)",{},SiCANTIK
+42,DINAS PETERNAKAN DAN KESEHATAN HEWAN PROVINSI LAMPUNG,Non-Perizinan,"Rekomendasi Pemasukan Hewan Ternak dan Produk Hewan Dari Luar Negeri (import): Sapi, DOC (Day Old Chicken), Semen Beku Sapi Wagyu, Susu Pengganti (Natural Colostrum Replacer)",{},SiCANTIK
+43,DINAS PETERNAKAN DAN KESEHATAN HEWAN PROVINSI LAMPUNG,Non-Perizinan,"Rekomendasi Pemasukan hewan/ternak dan produk hewan dari dan antar provinsi/pulau (DOC (Day Old Chicken), Telur Tetas (HE), Sapi)",{},SiCANTIK
+44,DINAS PETERNAKAN DAN KESEHATAN HEWAN PROVINSI LAMPUNG,Non-Perizinan,Rekomendasi Pemasukan Bahan Pangan Asal Hewan,{},SiCANTIK
+45,DINAS ENERGI DAN SUMBER DAYA MINERAL PROVINSI LAMPUNG,Perizinan Berusaha,PB-UMKU Izin Pengusahaan Air Tanah ( IPAT ),{},OSS
+46,DINAS ENERGI DAN SUMBER DAYA MINERAL PROVINSI LAMPUNG,Perizinan Berusaha,PB-UMKU Perpanjangan Izin Pengusahaan Air Tanah ( IPAT ),{},OSS
+47,DINAS ENERGI DAN SUMBER DAYA MINERAL PROVINSI LAMPUNG,Perizinan Berusaha,PB-UMKU Izin Pengusahaan Air Tanah ( IPAT ) Penataan,{},OSS
+48,DINAS ENERGI DAN SUMBER DAYA MINERAL PROVINSI LAMPUNG,Perizinan Berusaha,Izin Usaha Jasa Penunjang Tenaga Listrik (IUJPTL) (KBLI-43211),{43211},OSS
+49,DINAS ENERGI DAN SUMBER DAYA MINERAL PROVINSI LAMPUNG,Perizinan Berusaha,PB-UMKU Izin Usaha Penyediaan tenaga listrik untuk kepentingan sendiri (IUPTLS),{},OSS
+50,DINAS ENERGI DAN SUMBER DAYA MINERAL PROVINSI LAMPUNG,Perizinan Berusaha,Izin Usaha Pertambangan (IUP) Eksplorasi,{},OSS
+51,DINAS ENERGI DAN SUMBER DAYA MINERAL PROVINSI LAMPUNG,Perizinan Berusaha,Perpanjangan Izin Usaha Pertambangan (IUP) Eksplorasi,{},OSS
+52,DINAS ENERGI DAN SUMBER DAYA MINERAL PROVINSI LAMPUNG,Perizinan Berusaha,Izin Usaha Pertambangan Operasi Produksi (IUP-OP),{},OSS
+53,DINAS ENERGI DAN SUMBER DAYA MINERAL PROVINSI LAMPUNG,Perizinan Berusaha,Perubahan Izin Usaha Pertambangan (IUP) Operasi Produksi,{},OSS
+54,DINAS ENERGI DAN SUMBER DAYA MINERAL PROVINSI LAMPUNG,Perizinan Berusaha,Perpanjangan Izin Usaha Pertambangan (IUP) Operasi Produksi,{},OSS
+55,DINAS ENERGI DAN SUMBER DAYA MINERAL PROVINSI LAMPUNG,Perizinan Berusaha,Izin Usaha Pertambangan (IUP) untuk Penjualan,{},OSS
+56,DINAS ENERGI DAN SUMBER DAYA MINERAL PROVINSI LAMPUNG,Perizinan Berusaha,Surat Izin Penambangan Batuan (SIPB) (KBLI-08911),{08911},OSS
+57,DINAS ENERGI DAN SUMBER DAYA MINERAL PROVINSI LAMPUNG,Perizinan Berusaha,Surat Izin Usaha Jasa Pertambangan (IUJP) (KBLI-09900),{09900},OSS
+58,DINAS ENERGI DAN SUMBER DAYA MINERAL PROVINSI LAMPUNG,Perizinan Berusaha,Izin Usaha Pertambangan untuk Penjualan Komoditi Batuan (Pasir Laut) (KBLI-08104),{08104},OSS
+59,DINAS ENERGI DAN SUMBER DAYA MINERAL PROVINSI LAMPUNG,Non-Perizinan,Laporan Usaha penyediaan tenaga listrik untuk kepentingan sendiri,{},SiCANTIK
+60,"DINAS KETAHANAN PANGAN,TANAMAN PANGAN DAN HOLTIKULTURA PROVINSI LAMPUNG",Perizinan Berusaha,PBUMKU Sertifikat Penerapan Penanganan yang Baik Pangan Segar Asal Tumbuhan (SPPB-PSAT),{},OSS
+61,"DINAS KETAHANAN PANGAN,TANAMAN PANGAN DAN HOLTIKULTURA PROVINSI LAMPUNG",Perizinan Berusaha,PBUMKU Izin Edar Pangan Segar Asal Tumbuhan Produksi Dalam Negeri (PSAT-PD) / Perubahan,{},OSS
+62,"DINAS KETAHANAN PANGAN,TANAMAN PANGAN DAN HOLTIKULTURA PROVINSI LAMPUNG",Perizinan Berusaha,PBUMKU Izin Rumah Pengemasan/Perpanjangan/Perubahan,{},OSS
+63,DINAS KEHUTANAN PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat Standar Pengusahaan Pembenihan Tanaman Kehutanan (KBLI-02140),{02140},OSS
+64,DINAS KEHUTANAN PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat Standar Industri Penggergajian Kayu (KBLI-16101),{16101},OSS
+65,DINAS KEHUTANAN PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat Standar Industri Veneer (KBLI-16214),{16214},OSS
+66,DINAS KEHUTANAN PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat Standar Industri Kayu Lapis (KBLI-16211),{16211},OSS
+67,DINAS KEHUTANAN PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat Standar Industri Kayu Bakar dan Pelet Kayu (KBLI-16295),{16295},OSS
+68,DINAS KEHUTANAN PROVINSI LAMPUNG,Non-Perizinan,Rekomendasi Persetujuan Penggunaan Kawasan Hutan,{},NON OSS
+69,DINAS KEHUTANAN PROVINSI LAMPUNG,Non-Perizinan,Rekomendasi Pelepasan Kawasan hutan,{},NON OSS
+70,DINAS KEHUTANAN PROVINSI LAMPUNG,Non-Perizinan,Rekomendasi Teknis Izin Pemanfaatan Kawasan Skala Provinsi,{},NON OSS
+71,DINAS KEHUTANAN PROVINSI LAMPUNG,Non-Perizinan,Rekomendasi Pengelolaan Kawasan Hutan dengan Tujuan Khusus,{},NON OSS
+72,DINAS BINA MARGA DAN BINA KONSTRUKSI PROVINSI LAMPUNG,Perizinan Berusaha,PB-UMKU Pemanfaatan dan Penggunaan Bagian-Bagian Jalan Provinsi,{},OSS
+73,DINAS KELAUTAN DAN PERIKANAN PROVINSI LAMPUNG,Perizinan Berusaha,Surat Izin Penangkapan Ikan (SIPI) Baru (KBLI-03110),{03110},OSS
+74,DINAS KELAUTAN DAN PERIKANAN PROVINSI LAMPUNG,Perizinan Berusaha,Surat Izin Penangkapan Ikan (SIPI) Perpanjangan (KBLI-03110),{03110},OSS
+75,DINAS KELAUTAN DAN PERIKANAN PROVINSI LAMPUNG,Perizinan Berusaha,Surat Izin Penangkapan Ikan (SIPI) Perubahan (KBLI-03110),{03110},OSS
+76,DINAS KELAUTAN DAN PERIKANAN PROVINSI LAMPUNG,Perizinan Berusaha,Surat Izin Kapal Pengangkutan Ikan (SIKPI) Baru (KBLI-50122),{50122},OSS
+77,DINAS KELAUTAN DAN PERIKANAN PROVINSI LAMPUNG,Perizinan Berusaha,Surat Izin Kapal Pengangkutan Ikan (SIKPI) Perpanjangan (KBLI-50122),{50122},OSS
+78,DINAS KELAUTAN DAN PERIKANAN PROVINSI LAMPUNG,Perizinan Berusaha,PB-UMKU Surat Izin Usaha Penangkapan Ikan (SIUP),{},OSS
+79,DINAS KELAUTAN DAN PERIKANAN PROVINSI LAMPUNG,Perizinan Berusaha,PB-UMKU Surat Izin Usaha Penangkapan Ikan (SIUP) Perubahan,{},OSS
+80,DINAS KELAUTAN DAN PERIKANAN PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat Standar Perdagangan Besar Hasil Olahan Perikanan (KBLI-46324),{46324},OSS
+81,DINAS KELAUTAN DAN PERIKANAN PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat Standar Perdagangan Besar Hasil Perikanan (KBLI-46206),{46206},OSS
+82,DINAS KELAUTAN DAN PERIKANAN PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat Standar Industri Pembekuan Ikan (KBLI-10213),{10213},OSS
+83,DINAS KELAUTAN DAN PERIKANAN PROVINSI LAMPUNG,Perizinan Berusaha,PB-UMKU Surat Izin Wisata Bahari,{},OSS
+84,DINAS KELAUTAN DAN PERIKANAN PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat Standar Industri Pembekuan Biota Laut Lainnya (KBLI-10293),{10293},OSS
+85,DINAS TENAGA KERJA PROVINSI LAMPUNG,Perizinan Berusaha,Izin Pelaksana Penempatan Pekerja Migran Indonesia (P3MI) (KBLI-78102),{78102},OSS
+86,DINAS PERUMAHAN KAWASAN PEMUKIMAN DAN CIPTA KARYA PROVINSI LAMPUNG,Perizinan Berusaha,Kesesuaian Kegiatan Pemanfaatan Ruang (KKPR),{},OSS
+87,DINAS PENGELOLAAN SUMBER DAYA AIR PROVINSI LAMPUNG,Perizinan Berusaha,PB-UMKU Izin Pengusahaan Sumber Daya Air (Wilayah Sungai Yang Menjadi Kewenangan Pemerintah Daerah Provinsi),{},OSS
+88,DINAS PARIWISATA DAN EKONOMI KREATIF PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat standar Bar (KBLI-56301),{56301},OSS
+89,DINAS PARIWISATA DAN EKONOMI KREATIF PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat standar Kelab Malam/Diskotek yang utamanya menyediakan minum (KBLI-56302),{56302},OSS
+90,DINAS PARIWISATA DAN EKONOMI KREATIF PROVINSI LAMPUNG,Perizinan Berusaha,Diskotek (KBLI-932954),{},OSS
+91,DINAS PARIWISATA DAN EKONOMI KREATIF PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat standar Aktifitas SPA (Sante Par Aqua) (KBLI-96122),{96122},OSS
+92,DINAS PARIWISATA DAN EKONOMI KREATIF PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat standar Fasilitas Gelanggang (Arena) (KBLI-93113),{93113},OSS
+93,DINAS PARIWISATA DAN EKONOMI KREATIF PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat standar Izin Usaha Arena Permainan (KBLI-93293),{93293},OSS
+94,DINAS PARIWISATA DAN EKONOMI KREATIF PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat standar Aktivitas Lantai Dansa / Kelab Malam (KBLI-93291),{93291},OSS
+95,DINAS PARIWISATA DAN EKONOMI KREATIF PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat standar Hotel Bintang (KBLI-55110),{55110},OSS
+96,DINAS PARIWISATA DAN EKONOMI KREATIF PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat standar Restoran (KBLI-56101),{56101},OSS
+97,DINAS PARIWISATA DAN EKONOMI KREATIF PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat standar Penyedia Jasa Boga Periode Tertentu (Catering) (KBLI - 56290),{56290},OSS
+98,DINAS PARIWISATA DAN EKONOMI KREATIF PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat standar Penyedia Jasa Boga Event Tertentu (KBLI - 56210),{56210},OSS
+99,DINAS PARIWISATA DAN EKONOMI KREATIF PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat standar Vila (KBLI-55193),{55193},OSS
+100,DINAS PARIWISATA DAN EKONOMI KREATIF PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat standar Wisata Tirta Lainnya (KBLI-93249),{93249},OSS
+101,DINAS KESEHATAN PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat Standar Cabang Distributor Alat Kesehatan/ Perubahan/ Perpanjangan (KBLI-46691v46791),"{46691,46791}",OSS
+102,DINAS KESEHATAN PROVINSI LAMPUNG,Perizinan Berusaha,Izin Pedagang Besar Farmasi (PBF) Cabang/ Perubahan/Perpanjangan (KBLI-46441),{46441},OSS
+103,DINAS KESEHATAN PROVINSI LAMPUNG,Perizinan Berusaha,Perdagangan Besar Obat Tradisional untuk Manusia (KBLI-46442),{46442},OSS
+104,DINAS KESEHATAN PROVINSI LAMPUNG,Perizinan Berusaha,PB-UMKU Sertifikat Cara Distribusi Yang Baik (CDB) untuk Alat Kesehatan Cabang,{},OSS
+105,DINAS KESEHATAN PROVINSI LAMPUNG,Perizinan Berusaha,PB-UMKU Sertifikat Standar Penyuluhan PRT Alkes dan PKRT,{},OSS
+106,DINAS KESEHATAN PROVINSI LAMPUNG,Perizinan Berusaha,PB-UMKU Penetapan Penyelenggaraan Pemeriksaan kesehatan Calon Pekerja Migran Indonesia (CPMI) di Klinik Utama,{},OSS
+107,DINAS KESEHATAN PROVINSI LAMPUNG,Perizinan Berusaha,Aktivitas Rumah Sakit Swasta kelas B (KBLI-86103),{86103},OSS
+108,DINAS KESEHATAN PROVINSI LAMPUNG,Perizinan Berusaha,Aktivitas Rumah Sakit Pemerintah kelas B (KBLI-86101),{86101},OSS
+109,DINAS KESEHATAN PROVINSI LAMPUNG,Perizinan Berusaha,Aktivitas Pelayanan Penunjang Kesehatan - Laboratorium Medis Kelas Pratama (KBLI-86903),{86903},OSS
+110,DINAS LINGKUNGAN HIDUP PROVINSI LAMPUNG,Perizinan Berusaha,Pengumpulan Limbah B3 (KBLI-38120),{38120},OSS
+111,DINAS LINGKUNGAN HIDUP PROVINSI LAMPUNG,Perizinan,Persetujuan lingkungan dan surat keterangan kelayakan lingkungan (SKKL) yang diterbitkan oleh Pemprov.,{},NON OSS
+112,DINAS LINGKUNGAN HIDUP PROVINSI LAMPUNG,Perizinan,Pernyataan Kesanggupan Pengelolaan Lingkungan Hidup (PKPLH),{},NON OSS
+113,DINAS LINGKUNGAN HIDUP PROVINSI LAMPUNG,Perizinan,Dokumen Pengelolaan Lingkungan Hidup (DPLH),{},NON OSS
+114,"DINAS KOPERASI, USAHA KECIL DAN MENENGAH PROVINSI LAMPUNG",Perizinan Berusaha,Koperasi Simpan Pinjam (KSP Primer) dengan Wilayah Keanggotaan Lintas Kabupaten/Kota (KBLI-64141),{64141},OSS
+115,"DINAS KOPERASI, USAHA KECIL DAN MENENGAH PROVINSI LAMPUNG",Perizinan Berusaha,Unit Simpan Pinjam Koperasi Primer (USP Koperasi Primer) dengan Wilayah Keanggotaan Lintas Kabupaten/Kota (KBLI-64142),{64142},OSS
+116,"DINAS KOPERASI, USAHA KECIL DAN MENENGAH PROVINSI LAMPUNG",Perizinan Berusaha,Koperasi Simpan Pinjam (KSP Sekunder) dengan Wilayah Keanggotaan Lintas Kabupaten/Kota (KBLI-64143),{64143},OSS
+117,"DINAS KOPERASI, USAHA KECIL DAN MENENGAH PROVINSI LAMPUNG",Perizinan Berusaha,Unit Simpan Pinjam Koperasi Sekunder (USP Koperasi Sekunder) dengan Wilayah Keanggotaan Lintas Kabupaten/Kota (KBLI-64144),{64144},OSS
+118,"DINAS KOPERASI, USAHA KECIL DAN MENENGAH PROVINSI LAMPUNG",Perizinan Berusaha,Koperasi Simpan Pinjam dan Pembiayaan Syariah Primer (KSPPS Primer) dengan Wilayah Keanggotaan Lintas Kabupaten/Kota (KBLI-64145),{64145},OSS
+119,"DINAS KOPERASI, USAHA KECIL DAN MENENGAH PROVINSI LAMPUNG",Perizinan Berusaha,Unit Simpan Pinjam dan Pembiayaan Syariah Koperasi Primer (USPPS Koperasi Primer) dengan Wilayah Keanggotaan Lintas Kabupaten/Kota (KBLI-64146),{64146},OSS
+120,"DINAS KOPERASI, USAHA KECIL DAN MENENGAH PROVINSI LAMPUNG",Perizinan Berusaha,Koperasi Simpan Pinjam dan Pembiayaan Syariah (KSPPS Sekunder) dengan Wilayah Keanggotaan Lintas Kabupaten/Kota (KBLI-64147),{64147},OSS
+121,"DINAS KOPERASI, USAHA KECIL DAN MENENGAH PROVINSI LAMPUNG",Perizinan Berusaha,Unit Simpan Pinjam dan Pembiayaan Syariah Koperasi Sekunder (USPPS Koperasi Sekunder) dengan Wilayah Keanggotaan Lintas Kabupaten/Kota (KBLI-64148),{64148},OSS
+122,"DINAS KOPERASI, USAHA KECIL DAN MENENGAH PROVINSI LAMPUNG",Perizinan Berusaha,Aktivitas Pemberian Kredit oleh Koperasi Syariah - Jaringan Pelayanan Kantor Cabang KSPPS Primer (KBLI-64192),{64192},OSS
+123,DINAS PERINDUSTRIAN DAN PERDAGANGAN PROVINSI LAMPUNG,Perizinan Berusaha,Izin Industri Pati Ubi Kayu (KBLI-10621),{10621},OSS
+124,DINAS PERINDUSTRIAN DAN PERDAGANGAN PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat Standar Industri Minyak Mentah Kelapa Sawit (Crude Palm Oil) (KBLI-10431),{10431},OSS
+125,DINAS PERINDUSTRIAN DAN PERDAGANGAN PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat Standar Industri Minyak Mentah Inti Kelapa Sawit (Crude Palm Kernel Oil) (KBLI-10432),{10432},OSS
+126,DINAS PERINDUSTRIAN DAN PERDAGANGAN PROVINSI LAMPUNG,Perizinan Berusaha,Izin Industri Sigaret Kretek Tangan (KBLI-12011),{12011},OSS
+127,DINAS PERINDUSTRIAN DAN PERDAGANGAN PROVINSI LAMPUNG,Perizinan Berusaha,Izin Industri Rokok Putih (KBLI-12012),{12012},OSS
+128,DINAS PERINDUSTRIAN DAN PERDAGANGAN PROVINSI LAMPUNG,Perizinan Berusaha,Izin Industri Sigaret Kretek Mesin (KBLI-12013),{12013},OSS
+129,DINAS PERINDUSTRIAN DAN PERDAGANGAN PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat Standar Industri Minyak Atsiri (KBLI-20294),{20294},OSS
+130,DINAS PERINDUSTRIAN DAN PERDAGANGAN PROVINSI LAMPUNG,Perizinan Berusaha,Izin Pengolahan Kopi (KBLI-10761),{10761},OSS
+131,DINAS PERINDUSTRIAN DAN PERDAGANGAN PROVINSI LAMPUNG,Perizinan Berusaha,Izin Industri Besi dan Baja Dasar (Iron and Steel Making) (KBLI-24101),{24101},OSS
+132,DINAS PERINDUSTRIAN DAN PERDAGANGAN PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat Standar Industri Kimia Dasar Organik yang Bersumber dari Hasil Pertanian (KBLI-20115),{20115},OSS
+133,DINAS PERINDUSTRIAN DAN PERDAGANGAN PROVINSI LAMPUNG,Perizinan Berusaha,Industri Pengolahan dan pengawetan lainnya untuk Biota air lainnya (KBLI-10299),{10299},OSS
+134,DINAS PERINDUSTRIAN DAN PERDAGANGAN PROVINSI LAMPUNG,Perizinan Berusaha,Izin Industri Pengolahan dan Pengawetan Ikan dan Biota Air (Bukan Udang) Dalam Kaleng (KBLI-10221),{10221},OSS
+135,DINAS PERINDUSTRIAN DAN PERDAGANGAN PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat Standar Industri Barang dari Plastik untuk Pengemasan (KBLI-22220),{22220},OSS
+136,DINAS PERINDUSTRIAN DAN PERDAGANGAN PROVINSI LAMPUNG,Perizinan Berusaha,"Sertifikat Standar Industri Barang dari Batu untuk Keperluan Rumah Tangga, Pajangan dan Bahan Bangunan (KBLI-23963)",{23963},OSS
+137,DINAS PERINDUSTRIAN DAN PERDAGANGAN PROVINSI LAMPUNG,Perizinan Berusaha,Sertifikat Standar Industri Barang dari Semen dan Kapur untuk Konstruksi (KBLI-23953),{23953},OSS
+138,DINAS PERINDUSTRIAN DAN PERDAGANGAN PROVINSI LAMPUNG,Perizinan Berusaha,Izin Aktivitas Pengepakan (KBLI-82920),{82920},OSS
+139,DINAS PERINDUSTRIAN DAN PERDAGANGAN PROVINSI LAMPUNG,Perizinan Berusaha,Izin Industri Air Kemasan (KBLI-11051),{11051},OSS
+140,DINAS PERINDUSTRIAN DAN PERDAGANGAN PROVINSI LAMPUNG,Non-Perizinan,Rekomendasi Izin Usaha Perdagangan Minuman Beralkohol (SIUP-MB) bagi Distributor atau Sub-Distributor,{},NON OSS
+141,DINAS SOSIAL PROVINSI LAMPUNG,Perizinan,izin pengangkatan anak antar WNI,{},NON OSS
+142,DINAS SOSIAL PROVINSI LAMPUNG,Non-Perizinan,Rekomendasi izin undian gratis berhadiah skala provinsi,{},NON OSS
+143,DINAS PENDIDIKAN DAN KEBUDAYAAN PROVINSI LAMPUNG,Perizinan,Izin Pendirian Satuan Pendidikan Setingkat SMA/SMK (Perubahan/Perpanjangan),{},SiCANTIK
+144,DINAS PENDIDIKAN DAN KEBUDAYAAN PROVINSI LAMPUNG,Perizinan,Izin Penambahan Kompetensi Keahlian SMK,{},SiCANTIK
+145,DINAS PENDIDIKAN DAN KEBUDAYAAN PROVINSI LAMPUNG,Perizinan,Izin Pendirian Satuan Pendidikan Sekolah Luar Biasa (SLB),{},SiCANTIK
+146,BADAN KESATUAN BANGSA DAN POLITIK PROVINSI LAMPUNG,Non-Perizinan,Surat Keterangan Penelitian,{},SiCANTIK

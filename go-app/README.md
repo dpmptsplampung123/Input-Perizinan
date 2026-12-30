@@ -55,6 +55,23 @@ Aplikasi juga memeriksa database sendiri tiap 6 jam supaya proyek Supabase grati
 Pintasan di form: `Enter` pindah isian, `Ctrl+S` simpan, `Ctrl+Shift+Enter` simpan lalu lanjut izin berikutnya untuk perusahaan yang sama, `Ctrl+K` cari.
 - Berkas `.xls` lama dibaca langsung. Berkas yang diberi sandi atau berformat sebelum Excel 97 ditolak dengan pesan yang jelas.
 
+## Satu database untuk data DPMPTSP dan OSS
+
+Susunan tabelnya ada di `skema.sql`. Aplikasi yang sedang tayang belum memakainya; tabel hanya dibuat lewat perintah di bawah, ke database yang disebut di `BASISDATA_URL`. Database di luar komputer sendiri ditolak kecuali diberi `-izinkan-server`.
+
+```
+perizinan basisdata siapkan
+perizinan basisdata muat -tarik 2026-10-05 "NIB.xlsx" "PBBR.xlsx" "PROYEK.xlsx"
+```
+
+Aturan memuat berkas OSS:
+
+- Baris dicocokkan lewat `nib`, `id_permohonan_izin`, atau `id_proyek`.
+- Tarikan terbaru menang. Bila tanggal tariknya sama, periode yang lebih panjang menang.
+- Baris yang tidak muncul lagi diberi `hilang_di_berkas_id`, tidak dihapus. Laporan hanya menghitung baris yang kolom itu kosong.
+- Berkas ditolak bila lebih dari 20% baris lama tidak muncul lagi. `-paksa` melewati pemeriksaan ini.
+- Tanpa `-tarik`, tanggal berkas disimpan dianggap sebagai tanggal tarik.
+
 ## Tes
 
 ```powershell

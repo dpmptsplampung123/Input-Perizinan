@@ -32,6 +32,7 @@ type workbook struct {
 	shared []string
 	dates  []bool // per indeks gaya: apakah formatnya tanggal
 
+	limit  int64       // batas isi satu bagian setelah diekstrak
 	legacy *legacyBook // terisi bila berkasnya .xls
 }
 
@@ -45,11 +46,11 @@ func (w *workbook) decode(name string, into any) error {
 		return err
 	}
 	defer rc.Close()
-	data, err := io.ReadAll(io.LimitReader(rc, maxPartSize+1))
+	data, err := io.ReadAll(io.LimitReader(rc, w.limit+1))
 	if err != nil {
 		return err
 	}
-	if len(data) > maxPartSize {
+	if int64(len(data)) > w.limit {
 		return errors.New("berkas terlalu besar")
 	}
 	return xml.Unmarshal(data, into)
@@ -63,7 +64,9 @@ type richText struct {
 
 func (r richText) String() string { return r.T + strings.Join(r.Runs, "") }
 
-func openWorkbook(data []byte) (*workbook, error) {
+func openWorkbook(data []byte) (*workbook, error) { return openWorkbookLimit(data, maxPartSize) }
+
+func openWorkbookLimit(data []byte, limit int64) (*workbook, error) {
 	if bytes.HasPrefix(data, []byte(oleMagic)) {
 		return openXLS(data)
 	}
@@ -71,7 +74,7 @@ func openWorkbook(data []byte) (*workbook, error) {
 	if err != nil {
 		return nil, errBadWorkbook
 	}
-	w := &workbook{files: map[string]*zip.File{}, paths: map[string]string{}}
+	w := &workbook{limit: limit, files: map[string]*zip.File{}, paths: map[string]string{}}
 	for _, f := range zr.File {
 		w.files[f.Name] = f
 	}
@@ -194,6 +197,47 @@ func columnIndex(ref string) int {
 	return n - 1
 }
 
+type xmlRow struct {
+	Number int `xml:"r,attr"`
+	Cells  []struct {
+		Ref    string   `xml:"r,attr"`
+		Type   string   `xml:"t,attr"`
+		Style  int      `xml:"s,attr"`
+		Value  string   `xml:"v"`
+		Inline richText `xml:"is"`
+	} `xml:"c"`
+}
+
+// cells mengubah satu baris XML menjadi teks per kolom.
+func (w *workbook) cells(row xmlRow) []string {
+	var cells []string
+	for _, c := range row.Cells {
+		col := len(cells)
+		if c.Ref != "" {
+			col = columnIndex(c.Ref)
+		}
+		if col < 0 || col >= maxColumns {
+			continue
+		}
+		for len(cells) <= col {
+			cells = append(cells, "")
+		}
+		switch c.Type {
+		case "s":
+			if i, err := strconv.Atoi(c.Value); err == nil && i >= 0 && i < len(w.shared) {
+				cells[col] = w.shared[i]
+			}
+		case "inlineStr":
+			cells[col] = c.Inline.String()
+		case "str", "e", "b", "d":
+			cells[col] = c.Value
+		default:
+			cells[col] = w.number(c.Value, c.Style)
+		}
+	}
+	return cells
+}
+
 // rows mengembalikan isi sheet sebagai teks. Sel bertanggal menjadi YYYY-MM-DD.
 func (w *workbook) rows(sheet string) ([][]string, error) {
 	if w.legacy != nil {
@@ -204,16 +248,7 @@ func (w *workbook) rows(sheet string) ([][]string, error) {
 		return nil, fmt.Errorf("sheet %q tidak ada", sheet)
 	}
 	var doc struct {
-		Rows []struct {
-			Number int `xml:"r,attr"`
-			Cells  []struct {
-				Ref    string   `xml:"r,attr"`
-				Type   string   `xml:"t,attr"`
-				Style  int      `xml:"s,attr"`
-				Value  string   `xml:"v"`
-				Inline richText `xml:"is"`
-			} `xml:"c"`
-		} `xml:"sheetData>row"`
+		Rows []xmlRow `xml:"sheetData>row"`
 	}
 	if err := w.decode(location, &doc); err != nil {
 		return nil, err
@@ -231,32 +266,7 @@ func (w *workbook) rows(sheet string) ([][]string, error) {
 		for len(out) < number {
 			out = append(out, nil)
 		}
-		var cells []string
-		for _, c := range row.Cells {
-			col := len(cells)
-			if c.Ref != "" {
-				col = columnIndex(c.Ref)
-			}
-			if col < 0 || col >= maxColumns {
-				continue
-			}
-			for len(cells) <= col {
-				cells = append(cells, "")
-			}
-			switch c.Type {
-			case "s":
-				if i, err := strconv.Atoi(c.Value); err == nil && i >= 0 && i < len(w.shared) {
-					cells[col] = w.shared[i]
-				}
-			case "inlineStr":
-				cells[col] = c.Inline.String()
-			case "str", "e", "b", "d":
-				cells[col] = c.Value
-			default:
-				cells[col] = w.number(c.Value, c.Style)
-			}
-		}
-		out[number-1] = cells
+		out[number-1] = w.cells(row)
 	}
 	return out, nil
 }
